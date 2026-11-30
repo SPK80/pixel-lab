@@ -6,7 +6,7 @@ const S = PL.S, rt = PL.rt, D = PL.dom, C = PL.canvas, H = PL.history,
 
 function init(){
   document.addEventListener('keydown',e=>{
-    if(e.target.closest('input,select,textarea')){
+    if(e.target.closest&&e.target.closest('input,select,textarea')){
       if(e.key==='Escape')e.target.blur();
       return;
     }
@@ -22,6 +22,13 @@ function init(){
     if(e.key==='?'){PL.help.open();return;}
     const t=PL.config.TOOLS.find(t=>t.code===e.code);
     if(t){T.selectTool(t.id,true);return;}
+    const FK=PL.config.FRAME_KEYS||{};
+    if(PL.frames){
+      if(e.code===FK.play){PL.frames.toggle();return;}
+      if(e.code===FK.prev){PL.frames.step(-1);return;}
+      if(e.code===FK.next){PL.frames.step(1);return;}
+      if(e.code===FK.add){PL.frames.add(e.shiftKey);return;}
+    }
     switch(e.code){
       case 'KeyX':Col.swapColors();break;
       case 'KeyM':D.tMirX.checked=!D.tMirX.checked;S.mirrorX=D.tMirX.checked;C.drawOverlay();A.toggle();PL.storage.queue();break;

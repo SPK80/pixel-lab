@@ -23,12 +23,16 @@ PL.dom = {
   wMinus:$('wMinus'), wPlus:$('wPlus'), hMinus:$('hMinus'), hPlus:$('hPlus'),
   zMinus:$('zMinus'), zPlus:$('zPlus'), zFit:$('zFit'),
 
+  frameList:$('frameList'), frameAdd:$('frameAdd'), frameDup:$('frameDup'), frameDel:$('frameDel'),
+  framePrev:$('framePrev'), frameNext:$('frameNext'), frameVal:$('frameVal'),
+  playBtn:$('playBtn'), playUse:$('playUse'), fpsR:$('fpsR'), fpsVal:$('fpsVal'), tOnion:$('tOnion'),
+
   tFill:$('tFill'), tMirX:$('tMirX'), tMirY:$('tMirY'), tGrid:$('tGrid'), tChk:$('tChk'),
 
-  footSize:$('footSize'), footZoom:$('footZoom'), pvF:$('pvF'), pvS:$('pvS'),
+  footSize:$('footSize'), footZoom:$('footZoom'), footFrame:$('footFrame'), pvF:$('pvF'), pvS:$('pvS'),
 
   clrBtn:$('clrBtn'), rndBtn:$('rndBtn'),
-  scaleSel:$('scaleSel'), dlBtn:$('dlBtn'), dlTop:$('dlTop'), copyBtn:$('copyBtn'),
+  scaleSel:$('scaleSel'), dlBtn:$('dlBtn'), dlTop:$('dlTop'), copyBtn:$('copyBtn'), sheetBtn:$('sheetBtn'),
 
   sndBtn:$('sndBtn'), sndUse:$('sndUse'),
   helpBtn:$('helpBtn'), helpClose:$('helpClose'), helpDlg:$('helpDlg'),

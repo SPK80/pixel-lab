@@ -1,14 +1,22 @@
-/* Автосохранение в localStorage и восстановление состояния. */
+/* Автосохранение в localStorage и восстановление состояния (кадры + настройки). */
 (function (PL) {
 'use strict';
 
 const KEY = PL.config.LSKEY;
+const V = 2;
+
+function frameList(){
+  const { S } = PL;
+  return S.frames && S.frames.length ? S.frames : [S.px];
+}
 
 function doSave(){
   const { S, dom } = PL;
   try{
     localStorage.setItem(KEY,JSON.stringify({
-      v:1,w:S.w,h:S.h,data:PL.util.b64(S.px),
+      v:V,w:S.w,h:S.h,
+      frames:frameList().map(f=>PL.util.b64(f)),
+      frameIndex:S.frameIndex,fps:S.fps,onion:S.onion,
       tool:S.tool,primary:S.primary,secondary:S.secondary,brush:S.brush,
       grid:S.grid,checker:S.checker,mirrorX:S.mirrorX,mirrorY:S.mirrorY,shapeFill:S.shapeFill,
       sound:S.sound,scale:S.scale,palette:S.palette,recent:S.recent
@@ -29,9 +37,27 @@ function loadState(){
   try{
     const raw=localStorage.getItem(KEY);if(!raw)return false;
     const d=JSON.parse(raw);
-    if(d.v!==1||!Number.isInteger(d.w)||!Number.isInteger(d.h)||d.w<4||d.w>64||d.h<4||d.h>64)return false;
-    const px=util.unb64(d.data);if(px.length!==d.w*d.h*4)return false;
-    S.w=d.w;S.h=d.h;S.px=px;
+    if((d.v!==1&&d.v!==2)||!Number.isInteger(d.w)||!Number.isInteger(d.h)||d.w<4||d.w>64||d.h<4||d.h>64)return false;
+
+    let frames=null,index=0;
+    if(d.v===2&&Array.isArray(d.frames)&&d.frames.length){
+      if(d.frames.length>config.MAX_FRAMES)return false;
+      frames=[];
+      for(const item of d.frames){
+        if(typeof item!=='string')return false;
+        const px=util.unb64(item);
+        if(px.length!==d.w*d.h*4)return false;
+        frames.push(px);
+      }
+      index=util.clamp(d.frameIndex|0,0,frames.length-1);
+    }else{
+      const px=util.unb64(d.data);if(px.length!==d.w*d.h*4)return false;
+      frames=[px];
+    }
+
+    S.w=d.w;S.h=d.h;
+    S.frames=frames;S.frameIndex=index;S.px=frames[index];
+    S.fps=util.clamp(Math.round(d.fps)||8,1,24);S.onion=!!d.onion;
     if(config.PALETTES[d.palette])S.palette=d.palette;
     if(/^#[0-9a-f]{6}$/.test(d.primary))S.primary=d.primary;
     if(/^#[0-9a-f]{6}$/.test(d.secondary))S.secondary=d.secondary;

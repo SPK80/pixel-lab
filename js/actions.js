@@ -15,9 +15,11 @@ function doFill(x,y,hex){
 
 function clearCanvas(){
   if(rt.drag)return;
-  if(!S.px.some(v=>v!==0)){PL.toast('Холст уже пуст','info');return;}
+  if(PL.frames)PL.frames.pause();
+  if(!S.px.some(v=>v!==0)){PL.toast('Кадр уже пуст','info');return;}
   H.push();S.px.fill(0);C.render();C.drawOverlay();
-  PL.toast('Холст очищен · Ctrl+Z — вернуть','warn');A.clear();
+  const many=S.frames&&S.frames.length>1;
+  PL.toast((many?'Кадр очищен':'Холст очищен')+' · Ctrl+Z — вернуть','warn');A.clear();
 }
 
 function genSprite(){
@@ -69,6 +71,7 @@ function genSprite(){
 
 function randomSprite(){
   if(rt.drag)return;
+  if(PL.frames)PL.frames.pause();
   H.push();
   let n=0,tries=0;
   do{n=genSprite();tries++;}while(n<Math.max(8,S.w*S.h*.05)&&tries<6);
@@ -84,18 +87,45 @@ function makeExportCanvas(){
   return c;
 }
 
-function exportPNG(){
-  const c=makeExportCanvas(),name='pixel-lab_'+S.w+'x'+S.h+'_x'+S.scale+'.png';
+function makeSheetCanvas(){
+  const frames=S.frames&&S.frames.length?S.frames:[S.px];
+  const n=frames.length;
+  const scale=Math.max(1,Math.min(S.scale,Math.floor(8192/(S.w*n))||1));
+  const c=document.createElement('canvas');
+  c.width=S.w*n*scale;c.height=S.h*scale;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const tmp=document.createElement('canvas');
+  tmp.width=S.w;tmp.height=S.h;
+  const tx=tmp.getContext('2d');
+  frames.forEach((px,i)=>{
+    tx.putImageData(new ImageData(px,S.w,S.h),0,0);
+    x.drawImage(tmp,i*S.w*scale,0,S.w*scale,S.h*scale);
+  });
+  return {c,scale,n};
+}
+
+function downloadCanvas(c,name,msg){
   const save=url=>{
     const a=document.createElement('a');a.href=url;a.download=name;
     document.body.appendChild(a);a.click();a.remove();
-    PL.toast('PNG '+c.width+'×'+c.height+' сохранён','success');A.ok();
+    PL.toast(msg,'success');A.ok();
   };
   c.toBlob(b=>{
     if(!b){save(c.toDataURL('image/png'));return;}
     const u=URL.createObjectURL(b);save(u);
     setTimeout(()=>URL.revokeObjectURL(u),4000);
   },'image/png');
+}
+
+function exportPNG(){
+  const c=makeExportCanvas(),name='pixel-lab_'+S.w+'x'+S.h+'_x'+S.scale+'.png';
+  downloadCanvas(c,name,'PNG '+c.width+'×'+c.height+' сохранён');
+}
+
+function exportSheet(){
+  const {c,scale,n}=makeSheetCanvas();
+  const name='pixel-lab_sheet_'+n+'f_'+S.w+'x'+S.h+'_x'+scale+'.png';
+  downloadCanvas(c,name,'Спрайт-лист '+n+' кадр(ов) сохранён');
 }
 
 async function copyImage(){
@@ -118,7 +148,8 @@ function init(){
   D.dlBtn.addEventListener('click',exportPNG);
   D.dlTop.addEventListener('click',exportPNG);
   D.copyBtn.addEventListener('click',copyImage);
+  D.sheetBtn.addEventListener('click',exportSheet);
 }
 
-PL.actions = { init, clear:clearCanvas, fill:doFill, randomSprite, exportPNG, copy:copyImage };
+PL.actions = { init, clear:clearCanvas, fill:doFill, randomSprite, exportPNG, exportSheet, copy:copyImage };
 })(window.PL = window.PL || {});

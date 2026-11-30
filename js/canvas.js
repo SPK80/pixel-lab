@@ -4,7 +4,7 @@
 const S = PL.S, rt = PL.rt, D = PL.dom, P = PL.pixels, U = PL.util;
 
 function rebuildImage(){D.art.width=S.w;D.art.height=S.h;S.img=new ImageData(S.px,S.w,S.h);}
-function render(){D.artCtx.putImageData(S.img,0,0);drawPreview();PL.storage.queue();}
+function render(){D.artCtx.putImageData(S.img,0,0);drawPreview();if(PL.frames)PL.frames.syncUI();PL.storage.queue();}
 
 function computeFit(){
   const aw=Math.max(40,D.vp.clientWidth-56),ah=Math.max(40,D.vp.clientHeight-56);
@@ -49,6 +49,7 @@ function drawOverlay(){
   const c=D.ovCtx,W=S.w*S.cell,H=S.h*S.cell;
   c.setTransform(rt.ovDpr,0,0,rt.ovDpr,0,0);
   c.clearRect(0,0,W,H);
+  if(PL.frames)PL.frames.drawOnion(c,W,H);
   if(S.grid&&S.cell>=4){
     c.lineWidth=1;
     c.strokeStyle='rgba(148,176,194,.11)';c.beginPath();

@@ -21,6 +21,7 @@ function pickAt(cell,button){
 function init(){
   D.ov.addEventListener('pointerdown',e=>{
     if(rt.drag)return;
+    if(PL.frames)PL.frames.pause();
     A.actx();
     if(e.button===1||rt.spaceHeld){
       e.preventDefault();

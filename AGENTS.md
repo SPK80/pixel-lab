@@ -17,6 +17,7 @@ PIXEL LAB — a pixel-art editor in plain HTML/CSS/JS. No build step, no package
 - Never reassign `PL.S`, `PL.rt`, or `PL.dom` (e.g. `PL.S = {...}`); modules hold references to the original objects. Mutate fields in place.
 - `PL.S` = persisted drawing + settings, `PL.rt` = session-only (history stacks, drag/hover, save timer), `PL.dom` = cached elements and 2D contexts. `js/dom.js` eagerly resolves every ID, so any ID it lists must exist in `index.html` before load.
 - Three canvases: `art` (actual image), `ov` (grid/mirror/shape/brush preview), `pv` (side preview). `art` is rendered through `S.img = new ImageData(S.px, ...)` created by `PL.canvas.rebuild()` and shares the same array.
+- `js/frames.js` owns `S.frames` (array of RGBA buffers) with the invariant `S.px === S.frames[S.frameIndex]`. Switching frames rebuilds `ImageData`; every pixel edit still mutates `S.px` and calls `PL.canvas.render()`, which syncs frame thumbnails via `PL.frames.syncUI()`.
 
 ## Pixel / render pipeline
 
@@ -29,7 +30,7 @@ PIXEL LAB — a pixel-art editor in plain HTML/CSS/JS. No build step, no package
 
 ## Persistence
 
-- Key `pixel-lab-v1` (`PL.config.LSKEY`), snapshot schema `v: 1`. `storage.load()` validates dimensions, buffer length, palettes, tool ids, and hex colors; invalid data is ignored and the seed sprite is drawn.
+- Key `pixel-lab-v1` (`PL.config.LSKEY`), snapshot schema `v: 2` (`frames` base64 array, `frameIndex`, `fps`, `onion`; `v: 1` is accepted as a single frame). `storage.load()` validates dimensions, buffer lengths, palettes, tool ids, and hex colors; invalid data is ignored and the seed sprite is drawn.
 - If you change the snapshot shape, bump `v` in both `storage.save` and `storage.load`.
 - Saves go through `PL.storage.queue()` (500 ms debounce); `PL.storage.save()` forces one, and `boot()` saves on `beforeunload`. `canvas.render()` already queues a save, so drawing handlers rarely need to call it.
 

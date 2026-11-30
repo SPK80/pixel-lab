@@ -45,6 +45,10 @@
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3L22 21H2L12 3z"/><path d="M12 10v4M12 17.5h.01"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8V4z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16"/></symbol>
+  <symbol id="i-chevL" viewBox="0 0 24 24"><path d="M14 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chevR" viewBox="0 0 24 24"><path d="M10 5l7 7-7 7"/></symbol>
 </svg>
 
 <div class="app">
@@ -125,7 +129,28 @@
         </div>
       </section>
 
-      <section class="sec" style="--acc:var(--amber);--i:3">
+      <section class="sec" style="--acc:var(--violet);--i:3">
+        <h3>АНИМАЦИЯ</h3>
+        <div class="frame-strip">
+          <div class="frames" id="frameList" aria-label="Кадры анимации"></div>
+          <button class="frm-add" id="frameAdd" title="Добавить кадр (N)"><svg class="icon i16"><use href="#i-plus"/></svg></button>
+        </div>
+        <div class="row anim-row">
+          <button class="ibtn" id="framePrev" title="Предыдущий кадр (,)"><svg class="icon i16"><use href="#i-chevL"/></svg></button>
+          <button class="ibtn play-btn" id="playBtn" title="Играть (P)" aria-pressed="false"><svg class="icon i16"><use id="playUse" href="#i-play"/></svg></button>
+          <button class="ibtn" id="frameNext" title="Следующий кадр (.)"><svg class="icon i16"><use href="#i-chevR"/></svg></button>
+          <button class="ibtn" id="frameDup" title="Дублировать кадр (Shift+N)"><svg class="icon i16"><use href="#i-copy"/></svg></button>
+          <button class="ibtn" id="frameDel" title="Удалить кадр"><svg class="icon i16"><use href="#i-trash"/></svg></button>
+          <span class="val" id="frameVal">1/1</span>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <input type="range" id="fpsR" min="1" max="24" step="1" value="8" aria-label="Кадров в секунду">
+          <span class="val" id="fpsVal">8 fps</span>
+        </div>
+        <label class="tgl"><span>Призрак кадра</span><input type="checkbox" id="tOnion"><i class="knob"></i></label>
+      </section>
+
+      <section class="sec" style="--acc:var(--amber);--i:4">
         <h3>ИНСТРУМЕНТ</h3>
         <div class="lbl" style="margin-top:0">Размер кисти</div>
         <div class="row">
@@ -137,7 +162,7 @@
         <label class="tgl"><span>Симметрия Y</span><input type="checkbox" id="tMirY"><i class="knob"></i></label>
       </section>
 
-      <section class="sec" style="--acc:var(--violet);--i:4">
+      <section class="sec" style="--acc:var(--violet);--i:5">
         <h3>ХОЛСТ</h3>
         <div class="lbl" style="margin-top:0">Размер, px</div>
         <div class="row">
@@ -168,7 +193,7 @@
         </div>
       </section>
 
-      <section class="sec" style="--acc:var(--blue);--i:5">
+      <section class="sec" style="--acc:var(--blue);--i:6">
         <h3>ЭКСПОРТ</h3>
         <div class="lbl" style="margin-top:0">Масштаб PNG</div>
         <select id="scaleSel" aria-label="Масштаб PNG">
@@ -179,6 +204,7 @@
         </select>
         <button class="btn btn-acc" id="dlBtn" style="width:100%;justify-content:center;margin-top:10px"><svg class="icon i16"><use href="#i-down"/></svg>Скачать PNG</button>
         <button class="btn btn-ghost" id="copyBtn" style="width:100%;justify-content:center;margin-top:8px"><svg class="icon i16"><use href="#i-copy"/></svg>Копировать в буфер</button>
+        <button class="btn btn-ghost" id="sheetBtn" style="width:100%;justify-content:center;margin-top:8px" title="Все кадры одной полосой"><svg class="icon i16"><use href="#i-down"/></svg>Спрайт-лист PNG</button>
       </section>
 
     </aside>
@@ -186,7 +212,7 @@
 
   <!-- ===== статусбар ===== -->
   <footer class="status">
-    <span><b id="toolName">Карандаш</b>&nbsp;·&nbsp;<span id="coords">X — · Y —</span></span>
+    <span><b id="toolName">Карандаш</b>&nbsp;·&nbsp;<span id="footFrame">кадр 1/1</span>&nbsp;·&nbsp;<span id="coords">X — · Y —</span></span>
     <span class="mid">ПКМ — второй цвет · <kbd>Alt</kbd>+клик — пипетка · колесо — зум · <kbd>Space</kbd>+drag — рука</span>
     <span><span id="footSize">32×32</span> · <b id="footZoom">100%</b></span>
   </footer>
@@ -214,9 +240,12 @@
         <div class="sc"><span>Эллипс</span><kbd>O</kbd></div>
       </div>
       <div>
-        <h4>ПРАВКА И ВИД</h4>
+        <h4>ПРАВКА, КАДРЫ И ВИД</h4>
         <div class="sc"><span>Отменить / повторить</span><kbd>Ctrl+Z / Ctrl+Y</kbd></div>
-        <div class="sc"><span>Очистить холст</span><kbd>Delete</kbd></div>
+        <div class="sc"><span>Очистить кадр</span><kbd>Delete</kbd></div>
+        <div class="sc"><span>Кадр: добавить / дублировать</span><kbd>N / Shift+N</kbd></div>
+        <div class="sc"><span>Кадр: назад / вперёд</span><kbd>, / .</kbd></div>
+        <div class="sc"><span>Играть / пауза</span><kbd>P</kbd></div>
         <div class="sc"><span>Поменять цвета</span><kbd>X</kbd></div>
         <div class="sc"><span>Размер кисти</span><kbd>[ и ]</kbd></div>
         <div class="sc"><span>Симметрия X</span><kbd>M</kbd></div>
@@ -227,7 +256,7 @@
     </div>
     <div class="dlg-note">
       <b style="color:var(--muted)">Мышь:</b> ПКМ рисует вторичным цветом · Alt+клик — быстрый取样 пипеткой без смены инструмента · ПКМ по палитре назначает вторичный цвет · колесо над холстом — зум к курсору · Space+drag или средняя кнопка — прокрутка.<br>
-      Буквенные клавиши работают в любой раскладке. Рисунок и настройки автоматически сохраняются в браузере.
+      Буквенные клавиши работают в любой раскладке. Рисунок, кадры и настройки автоматически сохраняются в браузере.
     </div>
   </div>
 </dialog>
@@ -245,6 +274,7 @@
 <script src="js/pixels.js"></script>
 <script src="js/canvas.js"></script>
 <script src="js/history.js"></script>
+<script src="js/frames.js"></script>
 <script src="js/colors.js"></script>
 <script src="js/tools.js"></script>
 <script src="js/controls.js"></script>

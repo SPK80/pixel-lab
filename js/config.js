@@ -4,6 +4,8 @@
 
 PL.config = {
   LSKEY: 'pixel-lab-v1',
+  MAX_FRAMES: 32,
+  FRAME_KEYS: { add:'KeyN', play:'KeyP', prev:'Comma', next:'Period' },
 
   PALETTES: {
     sweetie:{name:'Sweetie 16',colors:['#1a1c2c','#5d275d','#b13e53','#ef7d57','#ffcd75','#a7f070','#38b764','#257179','#29366f','#3b5dc9','#41a6f6','#73eff7','#f4f4f4','#94b0c2','#566c86','#333c57']},

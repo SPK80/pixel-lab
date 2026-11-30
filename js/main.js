@@ -32,6 +32,7 @@ function boot(){
   PL.audio.init();
   PL.controls.init();
   PL.actions.init();
+  PL.frames.init();
   PL.pointer.init();
   PL.hotkeys.init();
   PL.help.init();
@@ -53,8 +54,8 @@ function boot(){
   window.addEventListener('resize',()=>PL.canvas.computeFit());
   window.addEventListener('beforeunload',()=>{clearTimeout(rt.saveTimer);PL.storage.save();});
 
-  if(restored)setTimeout(()=>PL.toast('Рисунок восстановлен из автосохранения','info'),600);
-  else setTimeout(()=>PL.toast('Нарисуйте что-нибудь! «?» в шапке — все клавиши','info'),900);
+  if(restored)setTimeout(()=>PL.toast(PL.S.frames.length>1?'Рисунок и кадры восстановлены из автосохранения':'Рисунок восстановлен из автосохранения','info'),600);
+  else setTimeout(()=>PL.toast('Нарисуйте что-нибудь! N — новый кадр, «?» в шапке — все клавиши','info'),900);
 }
 
 boot();
