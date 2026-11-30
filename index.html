@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d0e1a">
+<title>PIXEL LAB — пиксельная рисовалка</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6'%3E%3Cg fill='%23ff4d9d'%3E%3Crect x='1' y='0' width='2' height='1'/%3E%3Crect x='5' y='0' width='2' height='1'/%3E%3Crect x='0' y='1' width='8' height='2'/%3E%3Crect x='1' y='3' width='6' height='1'/%3E%3Crect x='2' y='4' width='4' height='1'/%3E%3Crect x='3' y='5' width='2' height='1'/%3E%3C/g%3E%3Crect x='1' y='1' width='1' height='1' fill='%23ffd1e6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ===== SVG-спрайт иконок ===== -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M15 4l5 5-9 9H7l-3-3L15 4z"/><path d="M9 10l5 5"/><path d="M5 20h15"/></symbol>
+  <symbol id="i-spray" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="4" y="4" width="2" height="2"/><rect x="11" y="3" width="2" height="2"/><rect x="18" y="5" width="2" height="2"/><rect x="6" y="10" width="2" height="2"/><rect x="13" y="9" width="2" height="2"/><rect x="20" y="11" width="2" height="2"/><rect x="4" y="16" width="2" height="2"/><rect x="10" y="15" width="2" height="2"/><rect x="17" y="17" width="2" height="2"/><rect x="7" y="20" width="2" height="2"/><rect x="14" y="20" width="2" height="2"/></g></symbol>
+  <symbol id="i-fill" viewBox="0 0 24 24"><path d="M12 3l8 8-8 8-8-8 8-8z"/><path d="M5 12h14"/><path d="M20.5 16.5c.9 1.3 1.5 2.3 1.5 3a1.5 1.5 0 0 1-3 0c0-.7.6-1.7 1.5-3z"/></symbol>
+  <symbol id="i-picker" viewBox="0 0 24 24"><path d="M13 7l4 4L7 21H3v-4L13 7z"/><path d="M12 8l4 4"/><path d="M16 3l5 5-3 3-5-5 3-3z"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M7 17L17 7"/><rect x="3" y="17" width="4" height="4"/><rect x="17" y="3" width="4" height="4"/></symbol>
+  <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></symbol>
+  <symbol id="i-ellipse" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L3 10l5 5"/><path d="M3 10h11a5 5 0 0 1 0 10H9"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l5 5-5 5"/><path d="M21 10H10a5 5 0 0 0 0 10h5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><path stroke-width="2.6" d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11"/><path d="M5 14V4h10"/></symbol>
+  <symbol id="i-snd" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16.5 9a4.2 4.2 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M17 10l5 5M22 10l-5 5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.35-1 .9-1 1.7"/><path d="M12 16.8h.01"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3L22 21H2L12 3z"/><path d="M12 10v4M12 17.5h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div class="app">
+
+  <!-- ===== шапка ===== -->
+  <header class="top">
+    <div class="logo">
+      <svg class="logo-heart" viewBox="0 0 8 6" aria-hidden="true">
+        <defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d9d"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient></defs>
+        <g fill="url(#hg)"><rect x="1" y="0" width="2" height="1"/><rect x="5" y="0" width="2" height="1"/><rect x="0" y="1" width="8" height="2"/><rect x="1" y="3" width="6" height="1"/><rect x="2" y="4" width="4" height="1"/><rect x="3" y="5" width="2" height="1"/></g>
+        <rect x="1" y="1" width="1" height="1" fill="#ffd1e6"/>
+      </svg>
+      <div>
+        <div class="title">PIXEL LAB</div>
+        <div class="sub">пиксельная рисовалка</div>
+      </div>
+    </div>
+    <div class="saveind" id="saveInd"><i></i><span id="saveTxt">Автосохранение</span></div>
+    <div class="top-actions">
+      <button class="ibtn on" id="sndBtn" title="Звук: вкл (клик — выключить)" aria-pressed="true"><svg class="icon"><use id="sndUse" href="#i-snd"/></svg></button>
+      <button class="ibtn" id="helpBtn" title="Горячие клавиши (?)"><svg class="icon"><use href="#i-help"/></svg></button>
+      <button class="btn btn-acc" id="dlTop" title="Скачать PNG (Ctrl+S)"><svg class="icon i16"><use href="#i-down"/></svg><span class="bt-label">Скачать PNG</span></button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ===== инструменты ===== -->
+    <nav class="rail" id="rail" aria-label="Инструменты"></nav>
+
+    <!-- ===== сцена ===== -->
+    <section class="stage">
+      <div class="stagebar">
+        <button class="ibtn" id="unBtn" title="Отменить (Ctrl+Z)" disabled><svg class="icon"><use href="#i-undo"/></svg></button>
+        <button class="ibtn" id="reBtn" title="Повторить (Ctrl+Y)" disabled><svg class="icon"><use href="#i-redo"/></svg></button>
+        <span class="sep"></span>
+        <button class="btn btn-ghost btn-danger" id="clrBtn" title="Очистить холст (Delete)"><svg class="icon i16"><use href="#i-trash"/></svg><span class="bt-label">Очистить</span></button>
+        <div class="sb-hint" id="hint"></div>
+        <button class="btn btn-ghost btn-vio" id="rndBtn" title="Сгенерировать случайный симметричный спрайт"><svg class="icon i16"><use href="#i-dice"/></svg><span class="rnd-label">Случайный спрайт</span></button>
+      </div>
+      <div class="viewport" id="vp">
+        <div class="artwrap" id="wrap">
+          <canvas id="art" width="32" height="32"></canvas>
+          <canvas id="ov"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== панель управления ===== -->
+    <aside class="panel">
+
+      <section class="sec" style="--acc:var(--mag);--i:0">
+        <h3>ЦВЕТ</h3>
+        <div class="row">
+          <label class="swatch-p" id="swP" title="Основной цвет — открыть пипетку системы">
+            <input type="color" id="colIn" value="#73eff7" aria-label="Основной цвет">
+          </label>
+          <button class="ibtn" id="swapBtn" title="Поменять цвета местами (X)"><svg class="icon i16"><use href="#i-swap"/></svg></button>
+          <button class="swatch-s" id="swS" title="Вторичный цвет (ПКМ рисует им) — клик меняет местами"></button>
+          <div class="hexwrap" id="hexWrap"><b>#</b><input id="hexIn" maxlength="6" spellcheck="false" aria-label="HEX-код цвета" value="73EFF7"></div>
+        </div>
+        <div class="lbl">Недавние</div>
+        <div class="recent" id="recentRow"></div>
+      </section>
+
+      <section class="sec" style="--acc:var(--cyan);--i:1">
+        <h3>ПАЛИТРА</h3>
+        <select id="palSel" aria-label="Палитра"></select>
+        <div class="pal-grid" id="palGrid"></div>
+        <div class="lbl" style="margin-bottom:0">Клик — основной · ПКМ — вторичный</div>
+      </section>
+
+      <section class="sec" style="--acc:var(--lime);--i:2">
+        <h3>ПРЕВЬЮ</h3>
+        <div class="prev-box">
+          <div class="pv-frame"><canvas id="pv" width="96" height="96"></canvas></div>
+          <div class="prev-meta">масштаб <b id="pvF">×3</b><br>холст <b id="pvS">32×32</b><br><span style="color:var(--dim)">обновляется вживую</span></div>
+        </div>
+      </section>
+
+      <section class="sec" style="--acc:var(--amber);--i:3">
+        <h3>ИНСТРУМЕНТ</h3>
+        <div class="lbl" style="margin-top:0">Размер кисти</div>
+        <div class="row">
+          <input type="range" id="brushR" min="1" max="4" step="1" value="1" aria-label="Размер кисти">
+          <span class="val" id="brushVal">1 px</span>
+        </div>
+        <label class="tgl"><span>Заливка фигур</span><input type="checkbox" id="tFill"><i class="knob"></i></label>
+        <label class="tgl"><span>Симметрия X</span><input type="checkbox" id="tMirX"><i class="knob"></i></label>
+        <label class="tgl"><span>Симметрия Y</span><input type="checkbox" id="tMirY"><i class="knob"></i></label>
+      </section>
+
+      <section class="sec" style="--acc:var(--violet);--i:4">
+        <h3>ХОЛСТ</h3>
+        <div class="lbl" style="margin-top:0">Размер, px</div>
+        <div class="row">
+          <div class="step">
+            <button id="wMinus" title="Уже"><svg class="icon i16"><use href="#i-minus"/></svg></button>
+            <input id="wIn" type="number" min="4" max="64" value="32" aria-label="Ширина">
+            <button id="wPlus" title="Шире"><svg class="icon i16"><use href="#i-plus"/></svg></button>
+          </div>
+          <span class="size-x">×</span>
+          <div class="step">
+            <button id="hMinus" title="Ниже"><svg class="icon i16"><use href="#i-minus"/></svg></button>
+            <input id="hIn" type="number" min="4" max="64" value="32" aria-label="Высота">
+            <button id="hPlus" title="Выше"><svg class="icon i16"><use href="#i-plus"/></svg></button>
+          </div>
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="lbl">Масштаб вида</div>
+        <div class="row">
+          <button class="ibtn" id="zMinus" title="Отдалить (−)" style="width:29px;height:29px"><svg class="icon i16"><use href="#i-minus"/></svg></button>
+          <input type="range" id="zoomR" min="25" max="400" step="5" value="100" aria-label="Масштаб">
+          <button class="ibtn" id="zPlus" title="Приблизить (+)" style="width:29px;height:29px"><svg class="icon i16"><use href="#i-plus"/></svg></button>
+          <button class="ibtn" id="zFit" title="Вписать (0)" style="width:29px;height:29px"><svg class="icon i16"><use href="#i-fit"/></svg></button>
+        </div>
+        <div class="row" style="justify-content:flex-end;margin-top:2px"><span class="val" id="zoomVal">100%</span></div>
+        <div class="tgl-grid">
+          <label class="tgl"><span>Сетка</span><input type="checkbox" id="tGrid" checked><i class="knob"></i></label>
+          <label class="tgl"><span>Шахматка</span><input type="checkbox" id="tChk" checked><i class="knob"></i></label>
+        </div>
+      </section>
+
+      <section class="sec" style="--acc:var(--blue);--i:5">
+        <h3>ЭКСПОРТ</h3>
+        <div class="lbl" style="margin-top:0">Масштаб PNG</div>
+        <select id="scaleSel" aria-label="Масштаб PNG">
+          <option value="1">×1 — оригинал</option>
+          <option value="4">×4</option>
+          <option value="8" selected>×8 —recommended</option>
+          <option value="16">×16 — крупный</option>
+        </select>
+        <button class="btn btn-acc" id="dlBtn" style="width:100%;justify-content:center;margin-top:10px"><svg class="icon i16"><use href="#i-down"/></svg>Скачать PNG</button>
+        <button class="btn btn-ghost" id="copyBtn" style="width:100%;justify-content:center;margin-top:8px"><svg class="icon i16"><use href="#i-copy"/></svg>Копировать в буфер</button>
+      </section>
+
+    </aside>
+  </main>
+
+  <!-- ===== статусбар ===== -->
+  <footer class="status">
+    <span><b id="toolName">Карандаш</b>&nbsp;·&nbsp;<span id="coords">X — · Y —</span></span>
+    <span class="mid">ПКМ — второй цвет · <kbd>Alt</kbd>+клик — пипетка · колесо — зум · <kbd>Space</kbd>+drag — рука</span>
+    <span><span id="footSize">32×32</span> · <b id="footZoom">100%</b></span>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- ===== помощь ===== -->
+<dialog id="helpDlg">
+  <div class="dlg-head">
+    <h2>ГОРЯЧИЕ КЛАВИШИ</h2>
+    <button class="ibtn" id="helpClose" title="Закрыть (Esc)"><svg class="icon i16"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dlg-body">
+    <div class="sc-grid">
+      <div>
+        <h4>ИНСТРУМЕНТЫ</h4>
+        <div class="sc"><span>Карандаш</span><kbd>B</kbd></div>
+        <div class="sc"><span>Ластик</span><kbd>E</kbd></div>
+        <div class="sc"><span>Спрей (дизеринг)</span><kbd>S</kbd></div>
+        <div class="sc"><span>Заливка</span><kbd>G</kbd></div>
+        <div class="sc"><span>Пипетка</span><kbd>I</kbd></div>
+        <div class="sc"><span>Линия</span><kbd>L</kbd></div>
+        <div class="sc"><span>Прямоугольник</span><kbd>R</kbd></div>
+        <div class="sc"><span>Эллипс</span><kbd>O</kbd></div>
+      </div>
+      <div>
+        <h4>ПРАВКА И ВИД</h4>
+        <div class="sc"><span>Отменить / повторить</span><kbd>Ctrl+Z / Ctrl+Y</kbd></div>
+        <div class="sc"><span>Очистить холст</span><kbd>Delete</kbd></div>
+        <div class="sc"><span>Поменять цвета</span><kbd>X</kbd></div>
+        <div class="sc"><span>Размер кисти</span><kbd>[ и ]</kbd></div>
+        <div class="sc"><span>Симметрия X</span><kbd>M</kbd></div>
+        <div class="sc"><span>Масштаб / вписать</span><kbd>− + / 0</kbd></div>
+        <div class="sc"><span>Скачать PNG</span><kbd>Ctrl+S</kbd></div>
+        <div class="sc"><span>Это окно</span><kbd>?</kbd></div>
+      </div>
+    </div>
+    <div class="dlg-note">
+      <b style="color:var(--muted)">Мышь:</b> ПКМ рисует вторичным цветом · Alt+клик — быстрый取样 пипеткой без смены инструмента · ПКМ по палитре назначает вторичный цвет · колесо над холстом — зум к курсору · Space+drag или средняя кнопка — прокрутка.<br>
+      Буквенные клавиши работают в любой раскладке. Рисунок и настройки автоматически сохраняются в браузере.
+    </div>
+  </div>
+</dialog>
+
+<noscript><div style="position:fixed;inset:0;z-index:99;background:#0d0e1a;color:#f2f4ff;display:grid;place-items:center;font-family:sans-serif">Для рисовалки нужен включённый JavaScript.</div></noscript>
+
+
+<!-- ===== скрипты: обычные файлы, порядок подключения важен ===== -->
+<script src="js/utils.js"></script>
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/dom.js"></script>
+<script src="js/feedback.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/pixels.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/history.js"></script>
+<script src="js/colors.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/pointer.js"></script>
+<script src="js/hotkeys.js"></script>
+<script src="js/help.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
