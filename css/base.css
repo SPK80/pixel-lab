@@ -1,0 +1,51 @@
+:root{
+  --bg0:#0d0e1a; --bg1:#14162a; --surface:#1c1f36; --surface2:#262b4a;
+  --line:#333a63; --line2:#454e85;
+  --ink:#f2f4ff; --muted:#8f97c4; --dim:#7079ad;
+  --mag:#ff4d9d; --cyan:#52e5ff; --lime:#a7f070; --amber:#ffcd75;
+  --blue:#41a6f6; --violet:#7b5cff;
+  --ok:#3ddc84; --warn:#ffcd75; --danger:#ff5a6e; --info:#52e5ff;
+  --shadow:#070812;
+  --chk1:#262b4a; --chk2:#1e2240;
+  --mono:ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --px:'Press Start 2P','Courier New',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+*{scrollbar-width:thin;scrollbar-color:#3b5dc9 #14162a}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:#14162a;border-left:1px solid #232746}
+*::-webkit-scrollbar-thumb{background:#3b5dc9;border:2px solid #14162a}
+*::-webkit-scrollbar-thumb:hover{background:#41a6f6}
+*::-webkit-scrollbar-corner{background:#14162a}
+::selection{background:var(--mag);color:#14060f}
+html,body{height:100%}
+body{
+  font:14px/1.45 'Rubik',system-ui,sans-serif;color:var(--ink);
+  background:
+    linear-gradient(rgba(82,229,255,.028) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(82,229,255,.028) 1px,transparent 1px),
+    var(--bg0);
+  background-size:28px 28px,28px 28px,auto;
+  overflow:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:-15%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(620px 440px at 18% 22%,rgba(255,77,157,.15),transparent 62%),
+    radial-gradient(720px 520px at 84% 28%,rgba(82,229,255,.12),transparent 62%),
+    radial-gradient(820px 620px at 55% 88%,rgba(123,92,255,.15),transparent 62%);
+  animation:drift 30s ease-in-out infinite alternate;
+}
+body::after{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.5) 0 1px,transparent 1px 3px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+}
+@keyframes drift{from{transform:translate3d(-2%,-1%,0) rotate(-1deg)}to{transform:translate3d(2%,2%,0) rotate(1.5deg)}}
+button{font-family:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,select{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter;flex:none;display:block}
+.i16{width:16px;height:16px}
+

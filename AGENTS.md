@@ -36,7 +36,7 @@ PIXEL LAB — a pixel-art editor in plain HTML/CSS/JS. No build step, no package
 ## UI conventions
 
 - All user-facing text and code comments are Russian; keep new strings Russian and `index.html` `lang="ru"`.
-- All CSS is in `css/styles.css`, split by comment-delimited sections; theme colors are CSS vars (`--mag`, `--cyan`, `--lime`, …). `.wrap.solid` hides the checkerboard; `.vp.can-pan` enables the space-drag cursor/behavior.
+- CSS lives in `css/`, split into `base.css`, `layout.css`, `controls.css`, `statusbar.css`, `overlays.css`, `responsive.css` and loaded in that order from `index.html`; theme colors are CSS vars (`--mag`, `--cyan`, `--lime`, …). `.wrap.solid` hides the checkerboard; `.vp.can-pan` enables the space-drag cursor/behavior.
 - Icons come from the inline SVG sprite in `index.html` (`#i-<name>`). Tools render `#i-<tool.id>`, so adding a tool requires both a `PL.config.TOOLS` entry and a matching `<symbol id="i-...">`.
 - Tool hotkeys match physical keys via `e.code` (layout-independent); `?` uses `e.key`. Key handling is disabled while focus is in `input`/`select`/`textarea` (except `Esc`, which blurs). When changing shortcuts, update `js/config.js`, `js/hotkeys.js`, the help dialog in `index.html`, and `structure.md`.
 - There is no reactive framework: toggle/select handlers must update `S`, call `PL.storage.queue()`, and explicitly refresh the DOM/overlay (see `bindToggle` in `controls.js`).

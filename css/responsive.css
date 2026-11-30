@@ -1,0 +1,26 @@
+/* ===== адаптив ===== */
+@media (max-width:1150px){.main{grid-template-columns:auto 1fr 280px}.sb-hint{display:none}}
+@media (max-width:920px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100dvh;grid-template-rows:auto auto auto}
+  .top{position:sticky;top:0;z-index:40}
+  .main{display:flex;flex-direction:column}
+  .rail{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:8px 10px;border-right:none;border-bottom:1px solid var(--line);position:sticky;top:58px;z-index:30}
+  .rail hr{width:1px;height:28px;border-top:none;border-left:1px solid var(--line2);margin:0 3px}
+  .stage{height:min(60vh,540px);min-height:330px;flex:none}
+  .panel{border-left:none;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));align-items:start;overflow:visible}
+  .status .mid{display:none}
+  .toasts{bottom:14px}
+}
+@media (max-width:640px){
+  .sub,.saveind span{display:none}
+  .title{font-size:10px}
+  .btn .bt-label{display:none}
+  .btn{padding:8px 10px}
+  .sc-grid{grid-template-columns:1fr}
+  .viewport{padding:18px}
+  .rnd-label{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

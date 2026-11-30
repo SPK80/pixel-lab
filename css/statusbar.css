@@ -1,0 +1,10 @@
+/* ===== статусбар ===== */
+.status{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;height:30px;padding:0 13px;
+  border-top:1px solid var(--line);background:rgba(13,14,26,.85);
+  font:11px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;
+}
+.status b{color:var(--cyan);font-weight:600}
+.status .mid{overflow:hidden;text-overflow:ellipsis}
+.status kbd{font:10px var(--mono);background:var(--bg1);border:1px solid var(--line2);padding:1px 4px;color:var(--muted)}
+
