@@ -1,55 +1,60 @@
 # AGENTS.md
 
-PIXEL LAB — a pixel-art editor. Source is plain ES modules in `src/`, bundled by Bun into a single browser IIFE (`dist/app.js`). CSS is plain files, no framework, no runtime dependencies, no tests.
+PIXEL LAB — a pixel-art editor. The pixel engine is imperative TypeScript in `src/core/`, the UI is React + Tailwind, and Vite builds the app. There are no tests.
 
 ## Run and verify
 
-- Requires Bun ≥ 1.2. There are no dependencies, so `bun install` is not needed (Bun creates no lockfile for an empty install).
-- `bun run build` — bundles `src/main.js` → `dist/app.js` + `dist/app.js.map`. `dist/` is gitignored and generated; never edit it by hand.
-- `bun run dev` — builds, serves the repo at `http://127.0.0.1:8137/index.html`, watches `src/` and rebuilds + reloads the page over SSE; changes in `css/` and `index.html` only reload it. `PORT`/`HOST` env vars override the address.
-- `bun run start` — serves the already-built app (no watching); `bun run build:prod` — minified build.
-- `index.html` also works after `bun run build` by opening it directly (`file://`), because the bundle is an IIFE.
-- For autosave-across-reload checks use HTTP (`bun run dev`). `localStorage` is origin-scoped: `file://` and `http://127.0.0.1:8137` have separate saved drawings.
-- There is nothing to lint/typecheck/test; verify changes by exercising the UI in a browser.
+- Requires Bun ≥ 1.2 (or Node ≥ 20.19) and `bun install` once; this project now has dependencies (`bun.lock` is committed).
+- `bun run dev` — Vite dev server at `http://127.0.0.1:8137/index.html` with HMR. `HOST`/`PORT` from `vite.config.ts`; `strictPort` is on.
+- `bun run build` — `tsc --noEmit` then `vite build` into `dist/` (gitignored). `bun run build:prod` adds minification.
+- `bun run preview` / `bun run start` — serve the built `dist/` on the same address.
+- There is no `file://` mode anymore: Vite emits absolute `/assets/...` URLs, so use the dev server or preview.
+- For autosave-across-reload checks use HTTP. `localStorage` is origin-scoped, so `localhost` and `127.0.0.1` hold different drawings.
+- Verify changes by exercising the UI in a browser; there is nothing to lint or test beyond `tsc`.
 
 ## Architecture
 
-- ESM only: every file in `src/` exports its API and imports what it needs; there is no `window.PL` global anymore.
-- Import statements are the dependency graph. A new module is added by importing it from the module that uses it (and, for side-effectful `init()` modules, from `src/main.js`).
-- `src/main.js` is the only entrypoint. `boot()` (restore state → seed sprite → module `init()`s → sync controls → `ResizeObserver`) runs after all imports are evaluated.
-- `src/state.js` exports `S` (persisted drawing + settings) and `rt` (session-only: history stacks, drag/hover, save timer); `src/dom.js` exports `dom` (cached elements and 2D contexts). Import the objects themselves, not copies, and mutate fields in place.
-- Function-level cycles exist (`canvas` ↔ `frames` ↔ `history`, `actions` ↔ `colors`, `hotkeys` ↔ `help`). They are safe because modules only touch each other inside functions called after `boot()`; do not add top-level reads of a cyclic module.
-- Bun bundles with `target: "browser"`, `format: "iife"`, no code splitting. `src/main.js` is the only entrypoint, so a new module must be reachable from it via imports.
-- Three canvases: `art` (actual image), `ov` (grid/mirror/shape/brush preview), `pv` (side preview). `art` is rendered through `S.img = new ImageData(S.px, ...)` created by `canvas.rebuild()` and shares the same array.
-- `src/frames.js` owns `S.frames` (array of RGBA buffers) with the invariant `S.px === S.frames[S.frameIndex]`. Switching frames rebuilds `ImageData`; every pixel edit still mutates `S.px` and calls `canvas.render()`, which syncs frame thumbnails via `frames.syncUI()`.
+- `src/main.tsx` is the only entrypoint. Boot order: `storage.load()` → `seedInvader()` when nothing was restored → `frames.ensure()` → `subscribeUI(syncEditor)` → `syncEditor()` → render `<App/>`.
+- `src/core/*.ts` is the imperative engine and the source of truth. It owns `S` (persisted drawing + settings) and `rt` (session-only: history, drag/hover, save timer, playback timer, DPR). Mutate the objects in place and import them directly.
+- React never owns drawing state. `src/store/editor.ts` projects `S`/`rt` into a Zustand store (`useEditor`) and exposes `editorActions`. `syncEditor()` refreshes the projection; `core` must not import the store.
+- `src/core/ui-signal.ts` is the one-way bridge: core calls `notifyUI()` after mutations, `main.tsx` subscribes it to `syncEditor`. If you mutate `S`/`rt` manually, call `notifyUI()` (or `syncEditor()` from the UI layer) or the DOM will not update.
+- Components live in `src/components/`; generic primitives in `src/components/ui/` (`Button`, `Icon`, `Panel`, `Slider`, `Stepper`, `Toggle`). Hooks in `src/hooks/` handle hotkeys, pointer input and save-on-unload.
+- Function-level cycles exist (`canvas` ↔ `frames` ↔ `history`, `actions` ↔ `colors`). They are safe because modules only touch each other inside functions called after boot; do not add top-level reads of a cyclic module.
+- Canvases are attached by refs: `CanvasStage` calls `canvas.attach({ art, ov, vp, wrap })` and detaches on unmount; `PreviewPanel` calls `canvas.attachPreview(cv)`. There is no `dom.js`.
+- `src/core/types.ts` holds shared types; `config.ts` holds `LSKEY`, `MAX_FRAMES`, `FRAME_KEYS`, `PALETTES`, `TOOLS`.
 
 ## Pixel / render pipeline
 
 - `S.px` is an RGBA `Uint8ClampedArray` of length `w*h*4`, row-major; empty pixels are alpha 0.
 - After mutating pixels call `canvas.render()`. Hover/shape previews only need `canvas.drawOverlay()`.
-- After replacing `S.px` or changing `S.w`/`S.h`, call `canvas.rebuild()` first, then `computeFit()`/`render()`/`syncSizeUI()`. `ImageData` is bound to the old buffer and will be stale otherwise. `history.applySnap` and `controls.resize` are the reference patterns.
-- `S.cell = fitCell * zoom`; `zoom` is relative to fit, clamped 0.25–4 (UI 25–400%), not absolute pixels. Canvas width/height clamp to 4–64.
+- After replacing `S.px` or changing `S.w`/`S.h`, call `canvas.rebuild()` first, then `computeFit()`/`render()`. `ImageData` is bound to the old buffer and will be stale otherwise. `history.applySnap` and `editorActions.resize` are the reference patterns.
+- `S.cell = fitCell * zoom`; `zoom` is relative to fit, clamped 0.25–4 (UI 25–400%), not absolute pixels. Canvas width/height clamp to 4–64. `canvas.applyCell()` sizes the wrap, both canvases and the checkerboard `--cell`.
 - Shapes are previewed during drag and committed on pointerup via `expandCells(shapeCells(...))`; brush size and mirror symmetry are applied there and in `plotBrush`.
-- Call `history.push()` before mutating the buffer. Snapshots are `{w, h, px.slice()}` (actually all frames + index), capped at 100; undo/redo replaces `S.px` and re-runs rebuild. Do not push or undo mid-drag (`rt.drag` guards this).
+- Call `history.push()` before mutating the buffer. Snapshots contain all frames + active index, capped at 100; undo/redo replaces `S.px` and re-runs rebuild. Do not push or undo mid-drag (`rt.drag` guards this).
+- `src/core/frames.ts` owns `S.frames` with the invariant `S.px === S.frames[S.frameIndex]`. Frame thumbnails are registered by `FrameThumb` through `frames.registerThumb(i, cv)` and painted with `putImageData`; `canvas.render()` repaints the active thumbnail.
 
 ## Persistence
 
 - Key `pixel-lab-v1` (`config.LSKEY`), snapshot schema `v: 2` (`frames` base64 array, `frameIndex`, `fps`, `onion`; `v: 1` is accepted as a single frame). `storage.load()` validates dimensions, buffer lengths, palettes, tool ids, and hex colors; invalid data is ignored and the seed sprite is drawn.
 - If you change the snapshot shape, bump `v` in both `storage.save` and `storage.load`.
-- Saves go through `storage.queue()` (500 ms debounce); `storage.save()` forces one, and `boot()` saves on `beforeunload`. `canvas.render()` already queues a save, so drawing handlers rarely need to call it.
+- Saves go through `storage.queue()` (500 ms debounce); `storage.save()` forces one, and `useAutosave` flushes on `beforeunload`/`visibilitychange`. `canvas.render()` already queues a save.
+- `storage.status`/`savedAt` drive the header indicator (`Автосохранение` → `Сохранено`), and every save calls `notifyUI()`.
 
 ## UI conventions
 
 - All user-facing text and code comments are Russian; keep new strings Russian and `index.html` `lang="ru"`.
-- CSS lives in `css/`, split into `base.css`, `layout.css`, `controls.css`, `statusbar.css`, `overlays.css`, `responsive.css` and loaded in that order from `index.html`; theme colors are CSS vars (`--mag`, `--cyan`, `--lime`, …). `.wrap.solid` hides the checkerboard; `.vp.can-pan` enables the space-drag cursor/behavior. CSS is not bundled.
-- Icons come from the inline SVG sprite in `index.html` (`#i-<name>`). Tools render `#i-<tool.id>`, so adding a tool requires both a `config.TOOLS` entry and a matching `<symbol id="i-...">`.
-- Tool hotkeys match physical keys via `e.code` (layout-independent); `?` uses `e.key`. Key handling is disabled while focus is in `input`/`select`/`textarea` (except `Esc`, which blurs). When changing shortcuts, update `src/config.js`, `src/hotkeys.js`, the help dialog in `index.html`, and `structure.md`.
-- There is no reactive framework: toggle/select handlers must update `S`, call `storage.queue()`, and explicitly refresh the DOM/overlay (see `bindToggle` in `controls.js`).
-- Right-click on the viewport is a drawing input (`contextmenu` is prevented) and paints the secondary color; on palette/recent swatches it sets the secondary color.
+- Tailwind v4 CSS-first: theme tokens are declared in `@theme` inside `src/styles/index.css` (`--color-mag`, `--color-cyan`, …), exposed as utilities like `bg-surface`, `text-dim`, `border-line2`, `font-px`. Add new design tokens there, not in ad-hoc CSS.
+- `src/styles/index.css` also keeps the irreducible CSS: background/nebula/scanlines, `.icon`, `.pixelated`, `.checker-bg`, `.range`, keyframes/`anim-*` utilities, scrollbars, reduced-motion.
+- Components are laid out with Tailwind classes. Breakpoints: `<921px` stacked mobile (sticky header + tool rail, stage ~60vh, panels grid), `≥921px` app shell with 280px sidebar, `≥1151px` 306px sidebar and the status-bar hint. Prefer `min-[921px]:`/`max-[920px]:` to match the existing design.
+- Icons come from the inline SVG sprite in `index.html` (`#i-<name>`) via `components/ui/Icon.tsx`. Tools render `#i-<tool.id>`, so adding a tool requires both a `config.TOOLS` entry and a matching `<symbol id="i-...">`.
+- Tool hotkeys match physical keys via `e.code` (layout-independent); `?` uses `e.key`. Key handling is disabled while focus is in `input`/`select`/`textarea` (except `Esc`, which blurs). When changing shortcuts, update `src/core/config.ts`, `src/hooks/useHotkeys.ts`, `src/components/HelpDialog.tsx`, and `structure.md`.
+- UI handlers should go through `editorActions` where one exists; direct `S` mutation is for core modules. Right-click on the viewport is a drawing input (`contextmenu` is prevented) and paints the secondary color; on palette/recent swatches it sets the secondary color.
+- The help dialog is a native `<dialog>` opened via `editorActions.openHelp()`; keep backdrop/Esc closing behavior.
 
 ## Gotchas
 
-- Audio requires a user gesture: the `AudioContext` is created lazily in `feedback.js`; don't autoplay sounds on load.
-- Clipboard copy (`copyImage`) fails on `file://` or without permission and intentionally degrades to a "use Download PNG" toast.
+- Audio requires a user gesture: the `AudioContext` is created lazily in `core/feedback.ts`; don't autoplay sounds on load.
+- Clipboard copy (`actions.copy`) still degrades to a "use Download PNG" toast when the Clipboard API is unavailable or permission is denied.
+- Toasts are capped at 3 and live ~3 s; subscribe through `subscribeToasts` (React renders them in `Toasts.tsx`).
 - Recent colors are capped at 10 on load; export scale is restricted to `1/4/8/16`.
-- The bundle is generated: after changing anything in `src/`, run `bun run build` (or keep `bun run dev` open). `index.html` loads exactly one script, `dist/app.js`.
+- `dist/` is generated: never edit it by hand. Keep `bun run dev` running or rerun `bun run build` after changes.

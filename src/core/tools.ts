@@ -1,0 +1,19 @@
+/* Выбор инструмента. */
+import { S } from './state';
+import { canvas as C } from './canvas';
+import { queueSave } from './storage';
+import { audio as A } from './feedback';
+import { config } from './config';
+import { notifyUI } from './ui-signal';
+import type { ToolId } from './types';
+
+export function selectTool(id: ToolId, sound = false): void {
+  S.tool = id;
+  const t = config.TOOLS.find((tool) => tool.id === id);
+  C.drawOverlay();
+  queueSave();
+  notifyUI();
+  if (sound && t) A.blip(300 + config.TOOLS.indexOf(t) * 60, 0.05, 'square', 0.6);
+}
+
+export const tools = { selectTool };

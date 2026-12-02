@@ -3,14 +3,29 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "PIXEL LAB — пиксельная рисовалка на чистом HTML/CSS/JS",
+  "description": "PIXEL LAB — пиксельная рисовалка на React, TypeScript и Tailwind",
   "scripts": {
-    "dev": "bun scripts/dev.js",
-    "build": "bun scripts/build.js",
-    "build:prod": "bun scripts/build.js --minify",
-    "start": "bun scripts/serve.js"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:prod": "tsc --noEmit && vite build --minify",
+    "preview": "vite preview",
+    "start": "vite preview"
   },
   "engines": {
     "bun": ">=1.2"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
   }
 }

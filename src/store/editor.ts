@@ -1,0 +1,282 @@
+/* UI-состояние: проекция императивного ядра (S/rt) для React-компонентов. */
+import { create } from 'zustand';
+import { S, rt } from '../core/state';
+import { storage } from '../core/storage';
+import { actions } from '../core/actions';
+import { canvas } from '../core/canvas';
+import { colors } from '../core/colors';
+import { frames } from '../core/frames';
+import { history } from '../core/history';
+import { tools } from '../core/tools';
+import { audio } from '../core/feedback';
+import { util } from '../core/utils';
+import { notifyUI } from '../core/ui-signal';
+import type {
+  Cell,
+  PaletteId,
+  SaveStatus,
+  ToolId
+} from '../core/types';
+
+export interface EditorState {
+  tool: ToolId;
+  primary: string;
+  secondary: string;
+  recent: string[];
+  palette: PaletteId;
+  brush: number;
+  zoom: number;
+  grid: boolean;
+  checker: boolean;
+  mirrorX: boolean;
+  mirrorY: boolean;
+  shapeFill: boolean;
+  fps: number;
+  onion: boolean;
+  sound: boolean;
+  scale: number;
+  w: number;
+  h: number;
+  frameIndex: number;
+  framesCount: number;
+  playing: boolean;
+  spaceHeld: boolean;
+  panning: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  coords: Cell | null;
+  saveStatus: SaveStatus;
+  savedAt: number;
+  helpOpen: boolean;
+}
+
+/* Состояние, которым владеет только React-слой. */
+let helpOpen = false;
+
+function project(): EditorState {
+  return {
+    tool: S.tool,
+    primary: S.primary,
+    secondary: S.secondary,
+    recent: [...S.recent],
+    palette: S.palette,
+    brush: S.brush,
+    zoom: S.zoom,
+    grid: S.grid,
+    checker: S.checker,
+    mirrorX: S.mirrorX,
+    mirrorY: S.mirrorY,
+    shapeFill: S.shapeFill,
+    fps: S.fps,
+    onion: S.onion,
+    sound: S.sound,
+    scale: S.scale,
+    w: S.w,
+    h: S.h,
+    frameIndex: S.frameIndex,
+    framesCount: S.frames.length,
+    playing: rt.playing,
+    spaceHeld: rt.spaceHeld,
+    panning: rt.drag?.mode === 'pan',
+    canUndo: rt.undoStack.length > 0,
+    canRedo: rt.redoStack.length > 0,
+    coords: rt.coords ? ([rt.coords[0], rt.coords[1]] as Cell) : null,
+    saveStatus: storage.status,
+    savedAt: storage.savedAt,
+    helpOpen
+  };
+}
+
+export const useEditor = create<EditorState>(() => project());
+
+/** Синхронизировать React-слой с текущими S/rt. */
+export function syncEditor(): void {
+  useEditor.setState(project());
+}
+
+type BoolKey = 'grid' | 'checker' | 'mirrorX' | 'mirrorY' | 'shapeFill' | 'onion';
+
+function resizeCanvas(nw: number, nh: number): void {
+  const w = util.clamp(Math.round(nw) || S.w, 4, 64);
+  const h = util.clamp(Math.round(nh) || S.h, 4, 64);
+  if (w === S.w && h === S.h) {
+    syncEditor();
+    return;
+  }
+  frames.pause();
+  history.push();
+  frames.resizeAll(w, h);
+  canvas.rebuild();
+  canvas.computeFit();
+  canvas.render();
+  audio.toggle();
+  syncEditor();
+}
+
+export const editorActions = {
+  setTool(id: ToolId, sound = true): void {
+    tools.selectTool(id, sound);
+  },
+
+  setPrimary(hex: string, remember = false): void {
+    colors.setPrimary(hex);
+    if (remember) colors.recentPush(hex);
+  },
+
+  setSecondary(hex: string): void {
+    colors.setSecondary(hex);
+  },
+
+  swapColors(): void {
+    colors.swapColors();
+  },
+
+  pushRecent(hex: string): void {
+    colors.recentPush(hex);
+  },
+
+  setPalette(id: PaletteId): void {
+    S.palette = id;
+    audio.toggle();
+    storage.queue();
+    syncEditor();
+  },
+
+  setBrush(n: number): void {
+    S.brush = util.clamp(Math.round(n), 1, 4);
+    canvas.drawOverlay();
+    storage.queue();
+    syncEditor();
+  },
+
+  setZoom(z: number, cx?: number, cy?: number): void {
+    canvas.setZoom(z, cx, cy);
+  },
+
+  zoomIn(): void {
+    canvas.setZoom(S.zoom * 1.25);
+    audio.toggle();
+  },
+
+  zoomOut(): void {
+    canvas.setZoom(S.zoom / 1.25);
+    audio.toggle();
+  },
+
+  zoomFit(): void {
+    canvas.setZoom(1);
+    audio.toggle();
+  },
+
+  toggle(key: BoolKey): void {
+    S[key] = !S[key];
+    if (key === 'grid' || key === 'mirrorX' || key === 'mirrorY' || key === 'onion') {
+      canvas.drawOverlay();
+    }
+    audio.toggle();
+    storage.queue();
+    syncEditor();
+  },
+
+  setOnion(value: boolean): void {
+    S.onion = value;
+    canvas.drawOverlay();
+    audio.toggle();
+    storage.queue();
+    syncEditor();
+  },
+
+  setSound(value: boolean): void {
+    S.sound = value;
+    if (value) audio.toggle();
+    storage.queue();
+    syncEditor();
+  },
+
+  setScale(value: number): void {
+    S.scale = value;
+    audio.toggle();
+    storage.queue();
+    syncEditor();
+  },
+
+  setFps(value: number): void {
+    frames.setFps(value);
+    storage.queue();
+  },
+
+  resize: resizeCanvas,
+
+  undo(): void {
+    history.undo();
+  },
+
+  redo(): void {
+    history.redo();
+  },
+
+  selectFrame(index: number): void {
+    frames.select(index, true);
+  },
+
+  stepFrame(delta: number): void {
+    frames.step(delta);
+  },
+
+  addFrame(copy = false): void {
+    frames.add(copy);
+  },
+
+  removeFrame(): void {
+    frames.remove();
+  },
+
+  togglePlay(): void {
+    frames.toggle();
+  },
+
+  clear(): void {
+    actions.clear();
+  },
+
+  randomSprite(): void {
+    actions.randomSprite();
+  },
+
+  exportPNG(): void {
+    actions.exportPNG();
+  },
+
+  exportSheet(): void {
+    actions.exportSheet();
+  },
+
+  copy(): void {
+    void actions.copy();
+  },
+
+  openHelp(): void {
+    helpOpen = true;
+    syncEditor();
+  },
+
+  closeHelp(): void {
+    helpOpen = false;
+    syncEditor();
+  },
+
+  toggleHelp(): void {
+    helpOpen = !helpOpen;
+    syncEditor();
+  },
+
+  /** Обновить React-слой после ручных изменений S/rt. */
+  sync(): void {
+    syncEditor();
+  },
+
+  /** Уведомить подписчиков (используется хуками указателя и клавиатуры). */
+  notify(): void {
+    notifyUI();
+  }
+};

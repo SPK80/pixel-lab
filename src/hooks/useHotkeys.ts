@@ -1,0 +1,141 @@
+/* Глобальные горячие клавиши (физические клавиши, не зависят от раскладки). */
+import { useEffect } from 'react';
+import { S, rt } from '../core/state';
+import { config } from '../core/config';
+import { canvas } from '../core/canvas';
+import { audio } from '../core/feedback';
+import { util } from '../core/utils';
+import { editorActions, useEditor } from '../store/editor';
+
+export function useHotkeys(): void {
+  useEffect(() => {
+    const isTyping = (target: EventTarget | null): boolean => {
+      const el = target as HTMLElement | null;
+      return !!el?.closest?.('input,select,textarea');
+    };
+
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (isTyping(e.target)) {
+        if (e.key === 'Escape') (e.target as HTMLElement).blur();
+        return;
+      }
+
+      if (e.key === 'Escape' && useEditor.getState().helpOpen) {
+        editorActions.closeHelp();
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey) {
+        if (e.code === 'KeyZ') {
+          e.preventDefault();
+          e.shiftKey ? editorActions.redo() : editorActions.undo();
+        } else if (e.code === 'KeyY') {
+          e.preventDefault();
+          editorActions.redo();
+        } else if (e.code === 'KeyS') {
+          e.preventDefault();
+          editorActions.exportPNG();
+        }
+        return;
+      }
+
+      if (rt.drag) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!rt.spaceHeld) {
+          rt.spaceHeld = true;
+          canvas.drawOverlay();
+          editorActions.sync();
+        }
+        return;
+      }
+
+      if (e.key === '?') {
+        editorActions.openHelp();
+        return;
+      }
+
+      const tool = config.TOOLS.find((t) => t.code === e.code);
+      if (tool) {
+        editorActions.setTool(tool.id, true);
+        return;
+      }
+
+      const FK = config.FRAME_KEYS;
+      if (e.code === FK.play) {
+        editorActions.togglePlay();
+        return;
+      }
+      if (e.code === FK.prev) {
+        editorActions.stepFrame(-1);
+        return;
+      }
+      if (e.code === FK.next) {
+        editorActions.stepFrame(1);
+        return;
+      }
+      if (e.code === FK.add) {
+        editorActions.addFrame(e.shiftKey);
+        return;
+      }
+
+      switch (e.code) {
+        case 'KeyX':
+          editorActions.swapColors();
+          break;
+        case 'KeyM':
+          editorActions.toggle('mirrorX');
+          break;
+        case 'BracketLeft':
+          editorActions.setBrush(util.clamp(S.brush - 1, 1, 4));
+          audio.toggle();
+          break;
+        case 'BracketRight':
+          editorActions.setBrush(util.clamp(S.brush + 1, 1, 4));
+          audio.toggle();
+          break;
+        case 'Delete':
+          editorActions.clear();
+          break;
+        case 'Equal':
+        case 'NumpadAdd':
+          canvas.setZoom(S.zoom * 1.25);
+          break;
+        case 'Minus':
+        case 'NumpadSubtract':
+          canvas.setZoom(S.zoom / 1.25);
+          break;
+        case 'Digit0':
+        case 'Numpad0':
+          canvas.setZoom(1);
+          break;
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent): void => {
+      if (e.code === 'Space' && rt.spaceHeld) {
+        rt.spaceHeld = false;
+        canvas.drawOverlay();
+        editorActions.sync();
+      }
+    };
+
+    const onBlur = (): void => {
+      if (rt.spaceHeld) {
+        rt.spaceHeld = false;
+        canvas.drawOverlay();
+        editorActions.sync();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+}
