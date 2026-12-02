@@ -1,8 +1,12 @@
 /* Рейл инструментов: построение кнопок и выбор инструмента. */
-(function (PL) {
-'use strict';
-const S = PL.S, D = PL.dom, C = PL.canvas, St = PL.storage, A = PL.audio;
-const { TOOLS } = PL.config;
+import { S } from './state.js';
+import { dom as D } from './dom.js';
+import { canvas as C } from './canvas.js';
+import { storage as St } from './storage.js';
+import { audio as A } from './feedback.js';
+import { config } from './config.js';
+
+const { TOOLS } = config;
 
 function buildRail(){
   D.rail.innerHTML='';
@@ -29,5 +33,4 @@ function selectTool(id,sound){
   if(sound)A.blip(300+TOOLS.indexOf(t)*60,.05,'square',.6);
 }
 
-PL.tools = { buildRail, selectTool };
-})(window.PL = window.PL || {});
+export const tools = { buildRail, selectTool };

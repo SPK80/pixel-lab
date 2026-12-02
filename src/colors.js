@@ -1,7 +1,9 @@
 /* Основной и вторичный цвет, недавние цвета и палитры. */
-(function (PL) {
-'use strict';
-const S = PL.S, D = PL.dom, St = PL.storage, A = PL.audio;
+import { S } from './state.js';
+import { dom as D } from './dom.js';
+import { storage as St } from './storage.js';
+import { audio as A } from './feedback.js';
+import { config } from './config.js';
 
 function setPrimary(hex){
   S.primary=hex;D.swP.style.background=hex;
@@ -39,7 +41,7 @@ function refreshPalSel(){
 
 function buildPalette(){
   D.palGrid.innerHTML='';
-  for(const c of PL.config.PALETTES[S.palette].colors){
+  for(const c of config.PALETTES[S.palette].colors){
     const b=document.createElement('button');
     b.className='sw';b.style.background=c;b.dataset.c=c;b.title=c+' · ПКМ — вторичный';
     D.palGrid.appendChild(b);
@@ -67,11 +69,10 @@ function init(){
   D.swapBtn.addEventListener('click',swapColors);
   D.swS.addEventListener('click',swapColors);
 
-  for(const key of Object.keys(PL.config.PALETTES)){
-    const o=document.createElement('option');o.value=key;o.textContent=PL.config.PALETTES[key].name;D.palSel.appendChild(o);
+  for(const key of Object.keys(config.PALETTES)){
+    const o=document.createElement('option');o.value=key;o.textContent=config.PALETTES[key].name;D.palSel.appendChild(o);
   }
   D.palSel.addEventListener('change',()=>{S.palette=D.palSel.value;buildPalette();A.toggle();St.queue();});
 }
 
-PL.colors = { setPrimary, setSecondary, swapColors, recentPush, renderRecent, refreshPalSel, buildPalette, init };
-})(window.PL = window.PL || {});
+export const colors = { setPrimary, setSecondary, swapColors, recentPush, renderRecent, refreshPalSel, buildPalette, init };

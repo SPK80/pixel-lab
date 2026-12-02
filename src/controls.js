@@ -1,7 +1,12 @@
 /* Панель управления: кисть, зум, тумблеры, размер холста, чипы. */
-(function (PL) {
-'use strict';
-const S = PL.S, D = PL.dom, C = PL.canvas, H = PL.history, St = PL.storage, A = PL.audio, U = PL.util;
+import { S } from './state.js';
+import { dom as D } from './dom.js';
+import { canvas as C } from './canvas.js';
+import { history as H } from './history.js';
+import { storage as St } from './storage.js';
+import { audio as A } from './feedback.js';
+import { util as U } from './utils.js';
+import { frames } from './frames.js';
 
 function bindToggle(el,key,after){
   el.addEventListener('change',()=>{S[key]=el.checked;A.toggle();if(after)after();St.queue();});
@@ -10,23 +15,9 @@ function bindToggle(el,key,after){
 function resizeCanvas(nw,nh){
   nw=U.clamp(Math.round(nw)||S.w,4,64);nh=U.clamp(Math.round(nh)||S.h,4,64);
   if(nw===S.w&&nh===S.h){C.syncSizeUI();return;}
-  if(PL.frames)PL.frames.pause();
+  frames.pause();
   H.push();
-  if(PL.frames){
-    PL.frames.resizeAll(nw,nh);
-  }else{
-    const np=new Uint8ClampedArray(nw*nh*4);
-    const ox=Math.floor((nw-S.w)/2),oy=Math.floor((nh-S.h)/2);
-    for(let y=0;y<S.h;y++){
-      const ty=y+oy;if(ty<0||ty>=nh)continue;
-      for(let x=0;x<S.w;x++){
-        const tx=x+ox;if(tx<0||tx>=nw)continue;
-        const si=(y*S.w+x)*4,ti=(ty*nw+tx)*4;
-        np[ti]=S.px[si];np[ti+1]=S.px[si+1];np[ti+2]=S.px[si+2];np[ti+3]=S.px[si+3];
-      }
-    }
-    S.w=nw;S.h=nh;S.px=np;
-  }
+  frames.resizeAll(nw,nh);
   C.rebuild();C.computeFit();C.render();C.syncSizeUI();A.toggle();
 }
 
@@ -58,5 +49,4 @@ function init(){
   });
 }
 
-PL.controls = { init, resize:resizeCanvas };
-})(window.PL = window.PL || {});
+export const controls = { init, resize:resizeCanvas };

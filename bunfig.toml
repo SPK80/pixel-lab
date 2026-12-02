@@ -1,0 +1,6 @@
+# Конфигурация Bun: https://bun.sh/docs/runtime/bunfig
+[install]
+exact = true
+
+[run]
+bun = true

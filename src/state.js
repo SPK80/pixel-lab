@@ -1,8 +1,6 @@
 /* Состояние приложения и рантайм (стек истории, указатель, кэш DPR). */
-(function (PL) {
-'use strict';
 
-PL.S = {
+export const S = {
   w:32, h:32, px:new Uint8ClampedArray(32*32*4), img:null,
   frames:[], frameIndex:0, fps:8, onion:false,
   tool:'pencil', primary:'#73eff7', secondary:'#1a1c2c',
@@ -12,10 +10,9 @@ PL.S = {
   fitCell:12, cell:12
 };
 
-PL.rt = {
+export const rt = {
   undoStack:[], redoStack:[],
   drag:null, hover:null, spaceHeld:false,
   playing:false, playTimer:0,
   ovDpr:1, saveTimer:0
 };
-})(window.PL = window.PL || {});

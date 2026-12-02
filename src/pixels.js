@@ -1,7 +1,5 @@
 /* Пиксельные примитивы: буфер, кисть, симметрия, фигуры, спрей, заливка. */
-(function (PL) {
-'use strict';
-const S = PL.S;
+import { S } from './state.js';
 
 const inside=(x,y)=>x>=0&&y>=0&&x<S.w&&y<S.h;
 
@@ -73,5 +71,4 @@ function fillRegion(sx,sy,c){
   return true;
 }
 
-PL.pixels = { inside, setRaw, getPx, brushOffs, mirrorPts, plotBrush, lineCells, rectCells, ellipseCells, shapeCells, expandCells, sprayAt, fillRegion };
-})(window.PL = window.PL || {});
+export const pixels = { inside, setRaw, getPx, brushOffs, mirrorPts, plotBrush, lineCells, rectCells, ellipseCells, shapeCells, expandCells, sprayAt, fillRegion };

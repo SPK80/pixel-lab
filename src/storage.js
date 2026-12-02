@@ -1,21 +1,21 @@
 /* Автосохранение в localStorage и восстановление состояния (кадры + настройки). */
-(function (PL) {
-'use strict';
+import { config } from './config.js';
+import { S, rt } from './state.js';
+import { dom } from './dom.js';
+import { util } from './utils.js';
 
-const KEY = PL.config.LSKEY;
+const KEY = config.LSKEY;
 const V = 2;
 
 function frameList(){
-  const { S } = PL;
   return S.frames && S.frames.length ? S.frames : [S.px];
 }
 
 function doSave(){
-  const { S, dom } = PL;
   try{
     localStorage.setItem(KEY,JSON.stringify({
       v:V,w:S.w,h:S.h,
-      frames:frameList().map(f=>PL.util.b64(f)),
+      frames:frameList().map(f=>util.b64(f)),
       frameIndex:S.frameIndex,fps:S.fps,onion:S.onion,
       tool:S.tool,primary:S.primary,secondary:S.secondary,brush:S.brush,
       grid:S.grid,checker:S.checker,mirrorX:S.mirrorX,mirrorY:S.mirrorY,shapeFill:S.shapeFill,
@@ -28,12 +28,11 @@ function doSave(){
 }
 
 function queueSave(){
-  clearTimeout(PL.rt.saveTimer);
-  PL.rt.saveTimer=setTimeout(doSave,500);
+  clearTimeout(rt.saveTimer);
+  rt.saveTimer=setTimeout(doSave,500);
 }
 
 function loadState(){
-  const { S, config, util } = PL;
   try{
     const raw=localStorage.getItem(KEY);if(!raw)return false;
     const d=JSON.parse(raw);
@@ -71,5 +70,4 @@ function loadState(){
   }catch(e){return false;}
 }
 
-PL.storage = { save:doSave, queue:queueSave, load:loadState };
-})(window.PL = window.PL || {});
+export const storage = { save:doSave, queue:queueSave, load:loadState };

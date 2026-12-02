@@ -1,6 +1,4 @@
 /* Утилиты: DOM-хелпер, математика, цвета, base64, ползунки. */
-(function (PL) {
-'use strict';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -23,5 +21,4 @@ function unb64(str){
 /* закраска трека input[type=range] */
 function syncRange(el){ el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%'); }
 
-PL.util = { $, clamp, hexRgb, rgbHex, hexRgba, darken, b64, unb64, syncRange };
-})(window.PL = window.PL || {});
+export const util = { $, clamp, hexRgb, rgbHex, hexRgba, darken, b64, unb64, syncRange };

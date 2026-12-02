@@ -1,7 +1,9 @@
 /* История правок: undo/redo и синхронизация кнопок. Снимок хранит все кадры. */
-(function (PL) {
-'use strict';
-const S = PL.S, rt = PL.rt, D = PL.dom, C = PL.canvas, A = PL.audio;
+import { S, rt } from './state.js';
+import { dom as D } from './dom.js';
+import { canvas as C } from './canvas.js';
+import { audio as A } from './feedback.js';
+import { frames } from './frames.js';
 
 const snap=()=>({
   w:S.w,h:S.h,index:S.frameIndex,
@@ -26,21 +28,20 @@ function applySnap(s){
     if(S.frames&&S.frames.length)S.frames[S.frameIndex]=S.px;
   }
   C.rebuild();C.computeFit();C.render();C.syncSizeUI();
-  if(PL.frames)PL.frames.syncUI(true);
+  frames.syncUI(true);
 }
 
 function historyUI(){D.unBtn.disabled=!rt.undoStack.length;D.reBtn.disabled=!rt.redoStack.length;}
 
 function undo(){
   if(rt.drag||!rt.undoStack.length)return;
-  if(PL.frames)PL.frames.pause();
+  frames.pause();
   rt.redoStack.push(snap());applySnap(rt.undoStack.pop());historyUI();A.undo();
 }
 function redo(){
   if(rt.drag||!rt.redoStack.length)return;
-  if(PL.frames)PL.frames.pause();
+  frames.pause();
   rt.undoStack.push(snap());applySnap(rt.redoStack.pop());historyUI();A.redo();
 }
 
-PL.history = { snap, push:pushHistory, applySnap, undo, redo, ui:historyUI };
-})(window.PL = window.PL || {});
+export const history = { snap, push:pushHistory, applySnap, undo, redo, ui:historyUI };

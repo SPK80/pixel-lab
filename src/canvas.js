@@ -1,10 +1,13 @@
 /* Рендер холста, вписывание/масштаб, оверлей (сетка, симметрия, кисть) и превью. */
-(function (PL) {
-'use strict';
-const S = PL.S, rt = PL.rt, D = PL.dom, P = PL.pixels, U = PL.util;
+import { S, rt } from './state.js';
+import { dom as D } from './dom.js';
+import { pixels as P } from './pixels.js';
+import { util as U } from './utils.js';
+import { frames } from './frames.js';
+import { storage } from './storage.js';
 
 function rebuildImage(){D.art.width=S.w;D.art.height=S.h;S.img=new ImageData(S.px,S.w,S.h);}
-function render(){D.artCtx.putImageData(S.img,0,0);drawPreview();if(PL.frames)PL.frames.syncUI();PL.storage.queue();}
+function render(){D.artCtx.putImageData(S.img,0,0);drawPreview();frames.syncUI();storage.queue();}
 
 function computeFit(){
   const aw=Math.max(40,D.vp.clientWidth-56),ah=Math.max(40,D.vp.clientHeight-56);
@@ -31,7 +34,7 @@ function setZoom(z,cx,cy){
   const fx=(D.vp.scrollLeft+ax)/Math.max(1,D.vp.scrollWidth),fy=(D.vp.scrollTop+ay)/Math.max(1,D.vp.scrollHeight);
   S.zoom=z;applyCell();
   D.vp.scrollLeft=fx*D.vp.scrollWidth-ax;D.vp.scrollTop=fy*D.vp.scrollHeight-ay;
-  PL.storage.queue();
+  storage.queue();
 }
 
 function syncZoomUI(){
@@ -49,7 +52,7 @@ function drawOverlay(){
   const c=D.ovCtx,W=S.w*S.cell,H=S.h*S.cell;
   c.setTransform(rt.ovDpr,0,0,rt.ovDpr,0,0);
   c.clearRect(0,0,W,H);
-  if(PL.frames)PL.frames.drawOnion(c,W,H);
+  frames.drawOnion(c,W,H);
   if(S.grid&&S.cell>=4){
     c.lineWidth=1;
     c.strokeStyle='rgba(148,176,194,.11)';c.beginPath();
@@ -93,5 +96,4 @@ function drawPreview(){
   D.pvF.textContent='×'+f;D.pvS.textContent=S.w+'×'+S.h;
 }
 
-PL.canvas = { rebuild:rebuildImage, render, computeFit, applyCell, setZoom, drawOverlay, drawPreview, syncZoomUI, syncSizeUI };
-})(window.PL = window.PL || {});
+export const canvas = { rebuild:rebuildImage, render, computeFit, applyCell, setZoom, drawOverlay, drawPreview, syncZoomUI, syncSizeUI };

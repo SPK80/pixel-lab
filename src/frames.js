@@ -1,9 +1,14 @@
 /* Кадры и анимация: таймлайн, переключение, воспроизведение и призрачный кадр. */
-(function (PL) {
-'use strict';
-const S = PL.S, rt = PL.rt, D = PL.dom, C = PL.canvas, H = PL.history,
-      U = PL.util, A = PL.audio, St = PL.storage;
-const MAX = PL.config.MAX_FRAMES || 32;
+import { S, rt } from './state.js';
+import { dom as D } from './dom.js';
+import { canvas as C } from './canvas.js';
+import { history as H } from './history.js';
+import { util as U } from './utils.js';
+import { audio as A, toast } from './feedback.js';
+import { storage as St } from './storage.js';
+import { config } from './config.js';
+
+const MAX = config.MAX_FRAMES || 32;
 
 let thumbs = [];
 let lastCount = 0, lastDim = '';
@@ -105,7 +110,7 @@ function step(d){ select((S.frameIndex+d+S.frames.length)%S.frames.length,true);
 
 function add(copy){
   pause();ensure();
-  if(S.frames.length>=MAX){PL.toast('Максимум '+MAX+' кадров','warn');A.err();return;}
+  if(S.frames.length>=MAX){toast('Максимум '+MAX+' кадров','warn');A.err();return;}
   H.push();
   const src=copy?S.frames[S.frameIndex].slice():blank();
   S.frames.splice(S.frameIndex+1,0,src);
@@ -113,19 +118,19 @@ function add(copy){
   S.px=src;
   C.rebuild();C.render();
   St.queue();A.blip(560,.05,'square',.7);
-  PL.toast(copy?'Кадр дублирован':'Кадр добавлен','success');
+  toast(copy?'Кадр дублирован':'Кадр добавлен','success');
 }
 
 function remove(){
   pause();ensure();
-  if(S.frames.length<=1){PL.toast('Нельзя удалить единственный кадр','warn');A.err();return;}
+  if(S.frames.length<=1){toast('Нельзя удалить единственный кадр','warn');A.err();return;}
   H.push();
   S.frames.splice(S.frameIndex,1);
   S.frameIndex=Math.min(S.frameIndex,S.frames.length-1);
   S.px=S.frames[S.frameIndex];
   C.rebuild();C.render();
   St.queue();A.blip(260,.07,'square',.6);
-  PL.toast('Кадр удалён · Ctrl+Z — вернуть','warn');
+  toast('Кадр удалён · Ctrl+Z — вернуть','warn');
 }
 
 function startTimer(){
@@ -139,7 +144,7 @@ function startTimer(){
 function play(){
   if(rt.playing)return;
   ensure();
-  if(S.frames.length<2){PL.toast('Для анимации нужно минимум 2 кадра','info');A.err();return;}
+  if(S.frames.length<2){toast('Для анимации нужно минимум 2 кадра','info');A.err();return;}
   rt.playing=true;updatePlayBtn();C.drawOverlay();startTimer();A.blip(660,.06,'square',.7);
 }
 
@@ -223,8 +228,7 @@ function init(){
   syncUI(true);
 }
 
-PL.frames = {
+export const frames = {
   init, ensure, select, step, add, remove, play, pause, toggle,
   syncUI, resizeAll, drawOnion
 };
-})(window.PL = window.PL || {});

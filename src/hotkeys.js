@@ -1,8 +1,17 @@
 /* Горячие клавиши. */
-(function (PL) {
-'use strict';
-const S = PL.S, rt = PL.rt, D = PL.dom, C = PL.canvas, H = PL.history,
-      Col = PL.colors, T = PL.tools, Act = PL.actions, U = PL.util, A = PL.audio;
+import { S, rt } from './state.js';
+import { dom as D } from './dom.js';
+import { canvas as C } from './canvas.js';
+import { history as H } from './history.js';
+import { colors as Col } from './colors.js';
+import { tools as T } from './tools.js';
+import { actions as Act } from './actions.js';
+import { util as U } from './utils.js';
+import { audio as A } from './feedback.js';
+import { config } from './config.js';
+import { frames } from './frames.js';
+import { help } from './help.js';
+import { storage } from './storage.js';
 
 function init(){
   document.addEventListener('keydown',e=>{
@@ -19,19 +28,17 @@ function init(){
     }
     if(rt.drag)return;
     if(e.code==='Space'){e.preventDefault();if(!rt.spaceHeld){rt.spaceHeld=true;D.vp.classList.add('can-pan');C.drawOverlay();}return;}
-    if(e.key==='?'){PL.help.open();return;}
-    const t=PL.config.TOOLS.find(t=>t.code===e.code);
+    if(e.key==='?'){help.open();return;}
+    const t=config.TOOLS.find(t=>t.code===e.code);
     if(t){T.selectTool(t.id,true);return;}
-    const FK=PL.config.FRAME_KEYS||{};
-    if(PL.frames){
-      if(e.code===FK.play){PL.frames.toggle();return;}
-      if(e.code===FK.prev){PL.frames.step(-1);return;}
-      if(e.code===FK.next){PL.frames.step(1);return;}
-      if(e.code===FK.add){PL.frames.add(e.shiftKey);return;}
-    }
+    const FK=config.FRAME_KEYS||{};
+    if(e.code===FK.play){frames.toggle();return;}
+    if(e.code===FK.prev){frames.step(-1);return;}
+    if(e.code===FK.next){frames.step(1);return;}
+    if(e.code===FK.add){frames.add(e.shiftKey);return;}
     switch(e.code){
       case 'KeyX':Col.swapColors();break;
-      case 'KeyM':D.tMirX.checked=!D.tMirX.checked;S.mirrorX=D.tMirX.checked;C.drawOverlay();A.toggle();PL.storage.queue();break;
+      case 'KeyM':D.tMirX.checked=!D.tMirX.checked;S.mirrorX=D.tMirX.checked;C.drawOverlay();A.toggle();storage.queue();break;
       case 'BracketLeft':D.brushR.value=U.clamp(S.brush-1,1,4);D.brushR.dispatchEvent(new Event('input'));A.toggle();break;
       case 'BracketRight':D.brushR.value=U.clamp(S.brush+1,1,4);D.brushR.dispatchEvent(new Event('input'));A.toggle();break;
       case 'Delete':Act.clear();break;
@@ -46,5 +53,4 @@ function init(){
   });
 }
 
-PL.hotkeys = { init };
-})(window.PL = window.PL || {});
+export const hotkeys = { init };

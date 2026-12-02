@@ -1,12 +1,13 @@
 /* Обратная связь: 8-битные звуки, кнопка mute и тосты. */
-(function (PL) {
-'use strict';
+import { S } from './state.js';
+import { dom } from './dom.js';
+import { storage } from './storage.js';
 
 /* ---------- звук ---------- */
 let AC=null,master=null;
 
 function actx(){
-  if(!PL.S.sound)return null;
+  if(!S.sound)return null;
   try{
     if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.14;master.connect(AC.destination);}
     if(AC.state==='suspended')AC.resume();
@@ -36,7 +37,6 @@ const sOk    =()=>{blip(523,.07,'square',.7);blip(659,.07,'square',.7,.07);blip(
 const sRand  =()=>{for(let i=0;i<4;i++)blip(330*Math.pow(1.26,Math.floor(Math.random()*5)),.07,'square',.6,i*.06);};
 
 function syncSound(){
-  const { S, dom } = PL;
   dom.sndUse.setAttribute('href',S.sound?'#i-snd':'#i-mute');
   dom.sndBtn.classList.toggle('on',S.sound);
   dom.sndBtn.setAttribute('aria-pressed',S.sound);
@@ -44,19 +44,19 @@ function syncSound(){
 }
 
 function initSound(){
-  PL.dom.sndBtn.addEventListener('click',()=>{
-    PL.S.sound=!PL.S.sound;syncSound();
-    if(PL.S.sound)sToggle();
-    PL.storage.queue();
+  dom.sndBtn.addEventListener('click',()=>{
+    S.sound=!S.sound;syncSound();
+    if(S.sound)sToggle();
+    storage.queue();
   });
 }
 
 /* ---------- тосты ---------- */
 const TICONS={success:'#i-check',warn:'#i-alert',danger:'#i-alert',info:'#i-info'};
 
-function toast(msg,type){
+export function toast(msg,type){
   type=type||'info';
-  const box=PL.dom.toasts;
+  const box=dom.toasts;
   while(box.children.length>=3)box.firstChild.remove();
   const el=document.createElement('div');
   el.className='toast t-'+type;
@@ -66,6 +66,4 @@ function toast(msg,type){
   setTimeout(()=>{el.classList.add('bye');setTimeout(()=>el.remove(),260);},2800);
 }
 
-PL.audio = { actx, blip, tick:sTick, pick:sPick, toggle:sToggle, err:sErr, undo:sUndo, redo:sRedo, clear:sClear, ok:sOk, rand:sRand, syncSound, init:initSound };
-PL.toast = toast;
-})(window.PL = window.PL || {});
+export const audio = { actx, blip, tick:sTick, pick:sPick, toggle:sToggle, err:sErr, undo:sUndo, redo:sRedo, clear:sClear, ok:sOk, rand:sRand, syncSound, init:initSound };

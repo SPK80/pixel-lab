@@ -1,8 +1,14 @@
 /* Указатель: рисование, фигуры, пипетка, панорамирование, зум колесом. */
-(function (PL) {
-'use strict';
-const S = PL.S, rt = PL.rt, D = PL.dom, P = PL.pixels, C = PL.canvas, H = PL.history,
-      Col = PL.colors, Act = PL.actions, U = PL.util, A = PL.audio;
+import { S, rt } from './state.js';
+import { dom as D } from './dom.js';
+import { pixels as P } from './pixels.js';
+import { canvas as C } from './canvas.js';
+import { history as H } from './history.js';
+import { colors as Col } from './colors.js';
+import { actions as Act } from './actions.js';
+import { util as U } from './utils.js';
+import { audio as A, toast } from './feedback.js';
+import { frames } from './frames.js';
 
 function evCell(e){const r=D.ov.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/S.cell),Math.floor((e.clientY-r.top)/S.cell)];}
 function updCoords(c){D.coords.textContent=(c&&P.inside(c[0],c[1]))?('X '+String(c[0]).padStart(2,'0')+' · Y '+String(c[1]).padStart(2,'0')):'X — · Y —';}
@@ -12,7 +18,7 @@ function pickAt(cell,button){
   const[x,y]=cell;
   if(!P.inside(x,y))return;
   const p=P.getPx(x,y);
-  if(p[3]===0){PL.toast('Прозрачная клетка — цвет не изменён','info');A.err();return;}
+  if(p[3]===0){toast('Прозрачная клетка — цвет не изменён','info');A.err();return;}
   const hex=U.rgbHex(p[0],p[1],p[2]);
   if(button===2)Col.setSecondary(hex);else Col.setPrimary(hex);
   Col.recentPush(hex);A.pick();
@@ -21,7 +27,7 @@ function pickAt(cell,button){
 function init(){
   D.ov.addEventListener('pointerdown',e=>{
     if(rt.drag)return;
-    if(PL.frames)PL.frames.pause();
+    frames.pause();
     A.actx();
     if(e.button===1||rt.spaceHeld){
       e.preventDefault();
@@ -81,5 +87,4 @@ function init(){
   },{passive:false});
 }
 
-PL.pointer = { init, pickAt };
-})(window.PL = window.PL || {});
+export const pointer = { init, pickAt };

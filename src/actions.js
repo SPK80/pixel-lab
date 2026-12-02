@@ -1,7 +1,15 @@
 /* Команды холста: заливка, очистка, случайный спрайт, экспорт PNG. */
-(function (PL) {
-'use strict';
-const S = PL.S, rt = PL.rt, D = PL.dom, P = PL.pixels, C = PL.canvas, H = PL.history, U = PL.util, A = PL.audio, St = PL.storage;
+import { S, rt } from './state.js';
+import { dom as D } from './dom.js';
+import { pixels as P } from './pixels.js';
+import { canvas as C } from './canvas.js';
+import { history as H } from './history.js';
+import { util as U } from './utils.js';
+import { audio as A, toast } from './feedback.js';
+import { storage as St } from './storage.js';
+import { colors } from './colors.js';
+import { frames } from './frames.js';
+import { config } from './config.js';
 
 function doFill(x,y,hex){
   if(!P.inside(x,y))return;
@@ -10,20 +18,20 @@ function doFill(x,y,hex){
   if(!will)return;
   H.push();
   for(const[sx,sy]of seeds)if(P.inside(sx,sy))P.fillRegion(sx,sy,c);
-  PL.colors.recentPush(hex);C.render();C.drawOverlay();A.blip(520,.07,'triangle',.8);
+  colors.recentPush(hex);C.render();C.drawOverlay();A.blip(520,.07,'triangle',.8);
 }
 
 function clearCanvas(){
   if(rt.drag)return;
-  if(PL.frames)PL.frames.pause();
-  if(!S.px.some(v=>v!==0)){PL.toast('Кадр уже пуст','info');return;}
+  frames.pause();
+  if(!S.px.some(v=>v!==0)){toast('Кадр уже пуст','info');return;}
   H.push();S.px.fill(0);C.render();C.drawOverlay();
   const many=S.frames&&S.frames.length>1;
-  PL.toast((many?'Кадр очищен':'Холст очищен')+' · Ctrl+Z — вернуть','warn');A.clear();
+  toast((many?'Кадр очищен':'Холст очищен')+' · Ctrl+Z — вернуть','warn');A.clear();
 }
 
 function genSprite(){
-  const cols=PL.config.PALETTES[S.palette].colors.filter(c=>{
+  const cols=config.PALETTES[S.palette].colors.filter(c=>{
     const[r,g,b]=U.hexRgb(c),mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
     return mx-mn>50&&l>55&&l<205;
   });
@@ -71,12 +79,12 @@ function genSprite(){
 
 function randomSprite(){
   if(rt.drag)return;
-  if(PL.frames)PL.frames.pause();
+  frames.pause();
   H.push();
   let n=0,tries=0;
   do{n=genSprite();tries++;}while(n<Math.max(8,S.w*S.h*.05)&&tries<6);
   C.render();C.drawOverlay();
-  PL.toast('Случайный спрайт готов ✦','success');A.rand();
+  toast('Случайный спрайт готов ✦','success');A.rand();
 }
 
 function makeExportCanvas(){
@@ -88,8 +96,8 @@ function makeExportCanvas(){
 }
 
 function makeSheetCanvas(){
-  const frames=S.frames&&S.frames.length?S.frames:[S.px];
-  const n=frames.length;
+  const framesList=S.frames&&S.frames.length?S.frames:[S.px];
+  const n=framesList.length;
   const scale=Math.max(1,Math.min(S.scale,Math.floor(8192/(S.w*n))||1));
   const c=document.createElement('canvas');
   c.width=S.w*n*scale;c.height=S.h*scale;
@@ -97,7 +105,7 @@ function makeSheetCanvas(){
   const tmp=document.createElement('canvas');
   tmp.width=S.w;tmp.height=S.h;
   const tx=tmp.getContext('2d');
-  frames.forEach((px,i)=>{
+  framesList.forEach((px,i)=>{
     tx.putImageData(new ImageData(px,S.w,S.h),0,0);
     x.drawImage(tmp,i*S.w*scale,0,S.w*scale,S.h*scale);
   });
@@ -108,7 +116,7 @@ function downloadCanvas(c,name,msg){
   const save=url=>{
     const a=document.createElement('a');a.href=url;a.download=name;
     document.body.appendChild(a);a.click();a.remove();
-    PL.toast(msg,'success');A.ok();
+    toast(msg,'success');A.ok();
   };
   c.toBlob(b=>{
     if(!b){save(c.toDataURL('image/png'));return;}
@@ -135,8 +143,8 @@ async function copyImage(){
     const b=await new Promise(r=>c.toBlob(r,'image/png'));
     if(!b)throw new Error('blob');
     await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);
-    PL.toast('PNG скопирован в буфер','success');A.ok();
-  }catch(e){PL.toast('Буфер недоступен — используйте «Скачать PNG»','warn');A.err();}
+    toast('PNG скопирован в буфер','success');A.ok();
+  }catch(e){toast('Буфер недоступен — используйте «Скачать PNG»','warn');A.err();}
 }
 
 function init(){
@@ -151,5 +159,4 @@ function init(){
   D.sheetBtn.addEventListener('click',exportSheet);
 }
 
-PL.actions = { init, clear:clearCanvas, fill:doFill, randomSprite, exportPNG, exportSheet, copy:copyImage };
-})(window.PL = window.PL || {});
+export const actions = { init, clear:clearCanvas, fill:doFill, randomSprite, exportPNG, exportSheet, copy:copyImage };

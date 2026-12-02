@@ -1,11 +1,10 @@
 /* Ссылки на DOM-элементы и контексты канвасов. */
-(function (PL) {
-'use strict';
-const $ = PL.util.$;
+import { util } from './utils.js';
+const $ = util.$;
 
 const art = $('art'), ov = $('ov'), pv = $('pv');
 
-PL.dom = {
+export const dom = {
   vp:$('vp'), wrap:$('wrap'),
   art, ov, pv,
   artCtx:art.getContext('2d'), ovCtx:ov.getContext('2d'), pvCtx:pv.getContext('2d'),
@@ -39,4 +38,3 @@ PL.dom = {
 
   toasts:$('toasts'), saveInd:$('saveInd'), saveTxt:$('saveTxt')
 };
-})(window.PL = window.PL || {});

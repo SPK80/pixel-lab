@@ -1,13 +1,12 @@
 /* Диалог «Горячие клавиши». */
-(function (PL) {
-'use strict';
-const D = PL.dom;
+import { dom as D } from './dom.js';
+import { audio } from './feedback.js';
 
 function openHelp(){
   if(!D.helpDlg.open){
     if(D.helpDlg.showModal)D.helpDlg.showModal();
     else D.helpDlg.setAttribute('open','');
-    PL.audio.blip(660,.05,'triangle',.6);
+    audio.blip(660,.05,'triangle',.6);
   }
 }
 
@@ -17,5 +16,4 @@ function init(){
   D.helpDlg.addEventListener('click',e=>{if(e.target===D.helpDlg)D.helpDlg.close();});
 }
 
-PL.help = { open:openHelp, init };
-})(window.PL = window.PL || {});
+export const help = { open:openHelp, init };

@@ -1,0 +1,16 @@
+{
+  "name": "pixel-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PIXEL LAB — пиксельная рисовалка на чистом HTML/CSS/JS",
+  "scripts": {
+    "dev": "bun scripts/dev.js",
+    "build": "bun scripts/build.js",
+    "build:prod": "bun scripts/build.js --minify",
+    "start": "bun scripts/serve.js"
+  },
+  "engines": {
+    "bun": ">=1.2"
+  }
+}

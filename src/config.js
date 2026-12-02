@@ -1,8 +1,5 @@
 /* Данные: палитры, инструменты, ключ автосохранения. */
-(function (PL) {
-'use strict';
-
-PL.config = {
+export const config = {
   LSKEY: 'pixel-lab-v1',
   MAX_FRAMES: 32,
   FRAME_KEYS: { add:'KeyN', play:'KeyP', prev:'Comma', next:'Period' },
@@ -25,4 +22,3 @@ PL.config = {
     {id:'ellipse',code:'KeyO', key:'O', name:'Эллипс',        hint:'Тяните — превью · тумблер «Заливка фигур» — внутрь'}
   ]
 };
-})(window.PL = window.PL || {});
