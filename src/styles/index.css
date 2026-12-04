@@ -50,18 +50,23 @@
     background-size: 28px 28px, 28px 28px, auto;
   }
 
-  /* неоновые пятна и «сканлайны» фона */
+  /* неоновые пятна и «сканлайны» фона.
+     Слой выступает за вьюпорт только на 4% — этого хватает под сдвиг ±2%.
+     Вращение в анимации убрано: при повороте композитор пересэмплирует всю
+     текстуру каждый кадр. Шаги (120 на 30 с ≈ 4 обновления в секунду) дают
+     сдвиг меньше пикселя за шаг — на глаз незаметно, а нагрузка на GPU ниже. */
   body::before {
     content: '';
     position: fixed;
-    inset: -15%;
+    inset: -4%;
     z-index: 0;
     pointer-events: none;
     background:
       radial-gradient(620px 440px at 18% 22%, rgba(255, 77, 157, 0.15), transparent 62%),
       radial-gradient(720px 520px at 84% 28%, rgba(82, 229, 255, 0.12), transparent 62%),
       radial-gradient(820px 620px at 55% 88%, rgba(123, 92, 255, 0.15), transparent 62%);
-    animation: drift 30s ease-in-out infinite alternate;
+    will-change: transform;
+    animation: drift 30s steps(120, end) infinite alternate;
   }
 
   body::after {
@@ -218,10 +223,10 @@
 
 @keyframes drift {
   from {
-    transform: translate3d(-2%, -1%, 0) rotate(-1deg);
+    transform: translate3d(-2%, -1%, 0);
   }
   to {
-    transform: translate3d(2%, 2%, 0) rotate(1.5deg);
+    transform: translate3d(2%, 2%, 0);
   }
 }
 
