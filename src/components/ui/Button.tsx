@@ -54,7 +54,7 @@ interface IconButtonProps
 }
 
 export function IconButton({
-  active = false,
+  active,
   icon,
   iconSize = 20,
   label,
