@@ -1,9 +1,9 @@
 /* Шапка: логотип, индикатор автосохранения и быстрые действия. */
-import { useEffect, useRef, useState } from 'react';
-import { editorActions, useEditor } from '../store/editor';
-import { cn } from '../lib/cn';
-import { Icon } from './ui/Icon';
-import { Button, IconButton } from './ui/Button';
+import { useEffect, useRef, useState } from "react";
+import { editorActions, useEditor } from "../store/editor";
+import { cn } from "../lib/cn";
+import { Icon } from "./ui/Icon";
+import { Button, IconButton } from "./ui/Button";
 
 function Logo() {
   return (
@@ -56,7 +56,7 @@ export function Header() {
     return () => clearTimeout(timer.current);
   }, [savedAt]);
 
-  const saved = saveStatus === 'saved';
+  const saved = saveStatus === "saved";
 
   return (
     <header className="anim-drop sticky top-0 z-40 flex h-[58px] flex-none items-center gap-3.5 border-b border-line bg-bg0/80 px-4 backdrop-blur-[10px] min-[921px]:static min-[921px]:z-auto">
@@ -64,32 +64,43 @@ export function Header() {
 
       <div
         className={cn(
-          'ml-1.5 flex items-center gap-[7px] text-[11.5px] text-dim transition-colors',
-          flash && 'text-ok'
+          "ml-1.5 flex items-center gap-[7px] text-[11.5px] text-dim transition-colors",
+          flash && "text-ok",
         )}
         aria-live="polite"
-        title={saved ? 'Последнее сохранение прошло успешно' : 'Автосохранение включено'}
+        title={
+          saved
+            ? "Последнее сохранение прошло успешно"
+            : "Автосохранение включено"
+        }
       >
         <i
           className={cn(
-            'h-2 w-2 flex-none bg-dim transition-all',
-            flash && 'bg-ok shadow-[0_0_10px_var(--color-ok)]'
+            "h-2 w-2 flex-none bg-dim transition-all",
+            flash && "bg-ok shadow-[0_0_10px_var(--color-ok)]",
           )}
         />
-        <span className="hidden sm:inline">{saved ? 'Сохранено' : 'Автосохранение'}</span>
+        <span className="hidden sm:inline">
+          {saved ? "Сохранено" : "Автосохранение"}
+        </span>
       </div>
 
       <div className="ml-auto flex items-center gap-2">
         <IconButton
-          label={sound ? 'Звук: вкл (клик — выключить)' : 'Звук: выкл (клик — включить)'}
+          label={
+            sound
+              ? "Звук: вкл (клик — выключить)"
+              : "Звук: выкл (клик — включить)"
+          }
+          icon={sound ? "snd" : "mute"}
           active={sound}
           onClick={() => editorActions.setSound(!sound)}
-        >
-          <Icon name={sound ? 'snd' : 'mute'} />
-        </IconButton>
-        <IconButton label="Горячие клавиши (?)" onClick={() => editorActions.openHelp()}>
-          <Icon name="help" />
-        </IconButton>
+        />
+        <IconButton
+          label="Горячие клавиши (?)"
+          icon="help"
+          onClick={() => editorActions.openHelp()}
+        />
         <Button
           variant="primary"
           onClick={() => editorActions.exportPNG()}

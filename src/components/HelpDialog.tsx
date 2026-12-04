@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
-import { Icon } from './ui/Icon';
 import { IconButton } from './ui/Button';
 
 function Kbd({ children }: { children: ReactNode }) {
@@ -49,9 +48,12 @@ export function HelpDialog() {
     >
       <div className="flex items-center justify-between gap-2.5 border-b border-line px-4 py-3.5">
         <h2 className="font-px text-[10px] tracking-[1px] text-cyan">ГОРЯЧИЕ КЛАВИШИ</h2>
-        <IconButton label="Закрыть (Esc)" onClick={() => editorActions.closeHelp()}>
-          <Icon name="x" size={16} />
-        </IconButton>
+        <IconButton
+          label="Закрыть (Esc)"
+          icon="x"
+          iconSize={16}
+          onClick={() => editorActions.closeHelp()}
+        />
       </div>
 
       <div className="max-h-[calc(84vh-52px)] overflow-y-auto p-4">

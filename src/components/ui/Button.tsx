@@ -1,6 +1,7 @@
 /* Кнопки в пиксельной стилистике. */
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
+import { Icon } from './Icon';
 
 type Variant = 'primary' | 'ghost' | 'violet' | 'danger';
 
@@ -44,13 +45,18 @@ export function Button({
   );
 }
 
-interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface IconButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   active?: boolean;
+  icon: string;
+  iconSize?: number;
   label: string;
 }
 
 export function IconButton({
   active = false,
+  icon,
+  iconSize = 20,
   label,
   className,
   type = 'button',
@@ -74,6 +80,8 @@ export function IconButton({
         className
       )}
       {...rest}
-    />
+    >
+      <Icon name={icon} size={iconSize} />
+    </button>
   );
 }

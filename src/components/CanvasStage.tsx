@@ -54,18 +54,16 @@ export function CanvasStage() {
       <div className="anim-fade flex h-12 flex-none items-center gap-2 border-b border-line bg-bg1/60 px-3 [animation-delay:150ms]">
         <IconButton
           label="Отменить (Ctrl+Z)"
+          icon="undo"
           disabled={!canUndo}
           onClick={() => editorActions.undo()}
-        >
-          <Icon name="undo" />
-        </IconButton>
+        />
         <IconButton
           label="Повторить (Ctrl+Y)"
+          icon="redo"
           disabled={!canRedo}
           onClick={() => editorActions.redo()}
-        >
-          <Icon name="redo" />
-        </IconButton>
+        />
 
         <span className="mx-[3px] h-[22px] w-px flex-none bg-line2" />
 

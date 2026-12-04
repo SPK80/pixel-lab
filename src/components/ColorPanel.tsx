@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
-import { Icon } from './ui/Icon';
 import { IconButton } from './ui/Button';
 import { Panel } from './ui/Panel';
 
@@ -75,9 +74,12 @@ export function ColorPanel() {
           />
         </label>
 
-        <IconButton label="Поменять цвета местами (X)" onClick={() => editorActions.swapColors()}>
-          <Icon name="swap" size={16} />
-        </IconButton>
+        <IconButton
+          label="Поменять цвета местами (X)"
+          icon="swap"
+          iconSize={16}
+          onClick={() => editorActions.swapColors()}
+        />
 
         <button
           type="button"
