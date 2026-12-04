@@ -1,7 +1,7 @@
 /* Статусбар: инструмент, кадр, координаты, размер и масштаб. */
-import type { ReactNode } from 'react';
 import { config } from '../core/config';
 import { useEditor } from '../store/editor';
+import { Kbd } from './ui/Kbd';
 
 export function StatusBar() {
   const tool = useEditor((s) => s.tool);
@@ -32,8 +32,8 @@ export function StatusBar() {
       </span>
 
       <span className="hidden min-[1151px]:block">
-        ПКМ — второй цвет · <Kbd>Alt</Kbd>+клик — пипетка · колесо — зум · <Kbd>Space</Kbd>+drag
-        — рука
+        ПКМ — второй цвет · <Kbd size="sm">Alt</Kbd>+клик — пипетка · колесо — зум ·{' '}
+        <Kbd size="sm">Space</Kbd>+drag — рука
       </span>
 
       <span>
@@ -44,13 +44,5 @@ export function StatusBar() {
         <b className="font-semibold text-cyan">{percent}%</b>
       </span>
     </footer>
-  );
-}
-
-function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="border border-line2 bg-bg1 px-1 py-px font-mono text-[10px] text-muted">
-      {children}
-    </kbd>
   );
 }

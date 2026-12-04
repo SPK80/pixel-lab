@@ -4,14 +4,7 @@ import type { ReactNode } from 'react';
 import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import { IconButton } from './ui/Button';
-
-function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="border border-line2 border-b-[3px] bg-bg1 px-[7px] py-0.5 font-mono text-[11px] whitespace-nowrap text-ink">
-      {children}
-    </kbd>
-  );
-}
+import { Kbd } from './ui/Kbd';
 
 function Row({ label, keys }: { label: string; keys: ReactNode }) {
   return (
