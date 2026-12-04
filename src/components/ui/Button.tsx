@@ -2,6 +2,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
 import { Icon } from './Icon';
+import type { IconName } from './Icon';
 
 type Variant = 'primary' | 'ghost' | 'violet' | 'danger';
 
@@ -29,7 +30,7 @@ const VARIANTS: Record<Variant, string> = {
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   /** Иконка перед текстом кнопки. */
-  icon?: string;
+  icon?: IconName;
   iconSize?: number;
 }
 
@@ -93,7 +94,7 @@ const ICON_SIZES: Record<IconButtonSize, IconButtonSizeStyle> = {
 interface IconButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   active?: boolean;
-  icon: string;
+  icon: IconName;
   iconSize?: number;
   label: string;
   size?: IconButtonSize;

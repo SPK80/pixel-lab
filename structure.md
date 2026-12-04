@@ -165,9 +165,10 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
   `Esc`, крестиком или кликом по backdrop.
 
 Универсальные примитивы — `components/ui/`: `Button`/`IconButton`, `Icon`
-(спрайт `#i-<name>`), `Panel`, `Slider`, `Stepper`, `Toggle`, `FieldLabel` и
-`Readout` (единая типографика подписей и чисел в панелях), `Swatch` (образец
-цвета: клик — основной, ПКМ — вторичный), `Kbd` (клавиша в подсказках).
+(спрайт `#i-<name>`, имена типизированы как `IconName`), `Panel`, `Slider`,
+`Stepper`, `Toggle`, `FieldLabel` и `Readout` (единая типографика подписей и
+чисел в панелях), `Swatch` (образец цвета: клик — основной, ПКМ — вторичный),
+`Kbd` (клавиша в подсказках).
 
 ### Адаптив
 

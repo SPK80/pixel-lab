@@ -1,8 +1,40 @@
 /* Иконка из SVG-спрайта в index.html. */
+/* Имена совпадают с <symbol id="i-…"> — при добавлении символа дополните список. */
 import { cn } from '../../lib/cn';
 
+export type IconName =
+  | 'pencil'
+  | 'eraser'
+  | 'spray'
+  | 'fill'
+  | 'picker'
+  | 'line'
+  | 'rect'
+  | 'ellipse'
+  | 'undo'
+  | 'redo'
+  | 'trash'
+  | 'dice'
+  | 'down'
+  | 'copy'
+  | 'snd'
+  | 'mute'
+  | 'help'
+  | 'swap'
+  | 'fit'
+  | 'plus'
+  | 'minus'
+  | 'check'
+  | 'alert'
+  | 'info'
+  | 'x'
+  | 'play'
+  | 'pause'
+  | 'chevL'
+  | 'chevR';
+
 interface IconProps {
-  name: string;
+  name: IconName;
   size?: number;
   className?: string;
 }

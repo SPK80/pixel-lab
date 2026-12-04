@@ -4,12 +4,13 @@ import { subscribeToasts } from '../core/feedback';
 import type { ToastItem, ToastKind } from '../core/types';
 import { cn } from '../lib/cn';
 import { Icon } from './ui/Icon';
+import type { IconName } from './ui/Icon';
 
 interface Item extends ToastItem {
   leaving: boolean;
 }
 
-const KIND: Record<ToastKind, { border: string; icon: string; name: string }> = {
+const KIND: Record<ToastKind, { border: string; icon: string; name: IconName }> = {
   info: { border: 'border-l-info', icon: 'text-info', name: 'info' },
   success: { border: 'border-l-ok', icon: 'text-ok', name: 'check' },
   warn: { border: 'border-l-warn', icon: 'text-warn', name: 'alert' },
