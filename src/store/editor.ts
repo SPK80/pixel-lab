@@ -135,6 +135,17 @@ export const editorActions = {
     colors.recentPush(hex);
   },
 
+  /** Выбрать цвет из палитры или «Недавних»: ПКМ — вторичный. */
+  pickColor(hex: string, secondary = false): void {
+    if (secondary) {
+      colors.setSecondary(hex);
+    } else {
+      colors.setPrimary(hex);
+      colors.recentPush(hex);
+    }
+    audio.pick();
+  },
+
   setPalette(id: PaletteId): void {
     S.palette = id;
     audio.toggle();

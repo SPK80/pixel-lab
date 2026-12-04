@@ -6,6 +6,7 @@ import { cn } from '../lib/cn';
 import { FieldLabel } from './ui/FieldLabel';
 import { IconButton } from './ui/Button';
 import { Panel } from './ui/Panel';
+import { Swatch } from './ui/Swatch';
 
 export function ColorPanel() {
   const primary = useEditor((s) => s.primary);
@@ -122,21 +123,13 @@ export function ColorPanel() {
       <div className="flex min-h-[22px] flex-wrap gap-[5px]">
         {recent.length === 0 && <span className="text-[11px] text-dim">пока пусто</span>}
         {recent.map((color) => (
-          <button
+          <Swatch
             key={color}
-            type="button"
-            title={`${color} · ПКМ — вторичный`}
-            onClick={() => {
-              editorActions.setPrimary(color, true);
-              audio.pick();
-            }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              editorActions.setSecondary(color);
-              audio.pick();
-            }}
-            className="h-[22px] w-[22px] border border-white/20 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.35)] transition hover:scale-[1.18] hover:border-white"
-            style={{ background: color }}
+            color={color}
+            size="sm"
+            primary={color === primary}
+            secondary={color === secondary}
+            onPick={editorActions.pickColor}
           />
         ))}
       </div>

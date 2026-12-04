@@ -1,11 +1,10 @@
 /* Секция палитры: выбор набора и квадраты цветов. */
 import { config } from '../core/config';
-import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import type { PaletteId } from '../core/types';
-import { cn } from '../lib/cn';
 import { FieldLabel } from './ui/FieldLabel';
 import { Panel } from './ui/Panel';
+import { Swatch } from './ui/Swatch';
 
 const PALETTE_IDS = Object.keys(config.PALETTES) as PaletteId[];
 
@@ -31,38 +30,15 @@ export function PalettePanel() {
       </select>
 
       <div className="mt-2.5 grid grid-cols-8 gap-1.5">
-        {colors.map((color) => {
-          const isPrimary = color === primary;
-          const isSecondary = color === secondary;
-          return (
-            <button
-              key={color}
-              type="button"
-              title={`${color} · ПКМ — вторичный`}
-              onClick={() => {
-                editorActions.setPrimary(color, true);
-                audio.pick();
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                editorActions.setSecondary(color);
-                audio.pick();
-              }}
-              className={cn(
-                'relative aspect-square border-2 transition-transform duration-100',
-                'shadow-[inset_0_0_0_1px_rgba(0,0,0,0.35)] hover:z-[2] hover:scale-[1.14] hover:border-white/60',
-                isPrimary
-                  ? 'border-white shadow-[0_0_10px_rgba(255,255,255,0.35),inset_0_0_0_1px_rgba(0,0,0,0.4)]'
-                  : 'border-white/[0.13]'
-              )}
-              style={{ background: color }}
-            >
-              {isSecondary && (
-                <span className="pointer-events-none absolute right-px bottom-px h-1.5 w-1.5 border border-black bg-amber" />
-              )}
-            </button>
-          );
-        })}
+        {colors.map((color) => (
+          <Swatch
+            key={color}
+            color={color}
+            primary={color === primary}
+            secondary={color === secondary}
+            onPick={editorActions.pickColor}
+          />
+        ))}
       </div>
 
       <FieldLabel className="mt-[9px]">
