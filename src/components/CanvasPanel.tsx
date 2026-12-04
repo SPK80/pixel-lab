@@ -1,8 +1,10 @@
 /* Секция холста: размер, чипы, масштаб вида и тумблеры сетки. */
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
+import { FieldLabel } from './ui/FieldLabel';
 import { Icon } from './ui/Icon';
 import { Panel } from './ui/Panel';
+import { Readout } from './ui/Readout';
 import { Slider } from './ui/Slider';
 import { Stepper } from './ui/Stepper';
 import { Toggle } from './ui/Toggle';
@@ -22,7 +24,7 @@ export function CanvasPanel() {
 
   return (
     <Panel title="ХОЛСТ" accent="var(--color-violet)" index={5}>
-      <div className="mb-[5px] text-[11px] tracking-[0.3px] text-dim">Размер, px</div>
+      <FieldLabel className="mb-[5px]">Размер, px</FieldLabel>
       <div className="flex items-center gap-2">
         <Stepper
           label="Ширина"
@@ -60,7 +62,7 @@ export function CanvasPanel() {
         ))}
       </div>
 
-      <div className="mt-[9px] mb-[5px] text-[11px] tracking-[0.3px] text-dim">Масштаб вида</div>
+      <FieldLabel className="mt-[9px] mb-[5px]">Масштаб вида</FieldLabel>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -99,9 +101,7 @@ export function CanvasPanel() {
         </button>
       </div>
       <div className="mt-0.5 flex justify-end">
-        <span className="min-w-[42px] flex-none text-right font-mono text-[11.5px] font-semibold text-cyan">
-          {percent}%
-        </span>
+        <Readout>{percent}%</Readout>
       </div>
 
       <div className="mt-1 grid grid-cols-2 gap-x-3.5">

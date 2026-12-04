@@ -1,6 +1,8 @@
 /* Секция инструмента: размер кисти и тумблеры симметрии/заливки. */
 import { editorActions, useEditor } from '../store/editor';
+import { FieldLabel } from './ui/FieldLabel';
 import { Panel } from './ui/Panel';
+import { Readout } from './ui/Readout';
 import { Slider } from './ui/Slider';
 import { Toggle } from './ui/Toggle';
 
@@ -12,7 +14,7 @@ export function BrushPanel() {
 
   return (
     <Panel title="ИНСТРУМЕНТ" accent="var(--color-amber)" index={4}>
-      <div className="mb-[5px] text-[11px] tracking-[0.3px] text-dim">Размер кисти</div>
+      <FieldLabel className="mb-[5px]">Размер кисти</FieldLabel>
       <div className="flex items-center gap-2">
         <Slider
           label="Размер кисти"
@@ -21,9 +23,7 @@ export function BrushPanel() {
           max={4}
           onChange={(v) => editorActions.setBrush(v)}
         />
-        <span className="min-w-[42px] flex-none text-right font-mono text-[11.5px] font-semibold text-cyan">
-          {brush} px
-        </span>
+        <Readout>{brush} px</Readout>
       </div>
 
       <Toggle

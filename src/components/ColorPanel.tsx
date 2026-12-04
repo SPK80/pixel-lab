@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
+import { FieldLabel } from './ui/FieldLabel';
 import { IconButton } from './ui/Button';
 import { Panel } from './ui/Panel';
 
@@ -117,7 +118,7 @@ export function ColorPanel() {
         </div>
       </div>
 
-      <div className="mt-[9px] mb-[5px] text-[11px] tracking-[0.3px] text-dim">Недавние</div>
+      <FieldLabel className="mt-[9px] mb-[5px]">Недавние</FieldLabel>
       <div className="flex min-h-[22px] flex-wrap gap-[5px]">
         {recent.length === 0 && <span className="text-[11px] text-dim">пока пусто</span>}
         {recent.map((color) => (

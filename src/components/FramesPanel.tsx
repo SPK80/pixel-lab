@@ -8,6 +8,7 @@ import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
 import { Icon } from './ui/Icon';
 import { Panel } from './ui/Panel';
+import { Readout } from './ui/Readout';
 import { Slider } from './ui/Slider';
 import { Toggle } from './ui/Toggle';
 
@@ -184,9 +185,7 @@ export function FramesPanel() {
           onChange={(v) => editorActions.setFps(v)}
           onCommit={() => audio.toggle()}
         />
-        <span className="min-w-[42px] flex-none text-right font-mono text-[11.5px] font-semibold text-cyan">
-          {fps} fps
-        </span>
+        <Readout>{fps} fps</Readout>
       </div>
 
       <Toggle

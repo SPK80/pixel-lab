@@ -4,6 +4,7 @@ import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import type { PaletteId } from '../core/types';
 import { cn } from '../lib/cn';
+import { FieldLabel } from './ui/FieldLabel';
 import { Panel } from './ui/Panel';
 
 const PALETTE_IDS = Object.keys(config.PALETTES) as PaletteId[];
@@ -64,9 +65,9 @@ export function PalettePanel() {
         })}
       </div>
 
-      <div className="mt-[9px] mb-0 text-[11px] tracking-[0.3px] text-dim">
+      <FieldLabel className="mt-[9px]">
         Клик — основной · ПКМ — вторичный
-      </div>
+      </FieldLabel>
     </Panel>
   );
 }

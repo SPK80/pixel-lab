@@ -1,6 +1,7 @@
 /* Секция экспорта: масштаб PNG, скачивание, буфер и спрайт-лист. */
 import { editorActions, useEditor } from '../store/editor';
 import { Button } from './ui/Button';
+import { FieldLabel } from './ui/FieldLabel';
 import { Panel } from './ui/Panel';
 
 const SCALES = [
@@ -15,7 +16,7 @@ export function ExportPanel() {
 
   return (
     <Panel title="ЭКСПОРТ" accent="var(--color-blue)" index={6}>
-      <div className="mb-[5px] text-[11px] tracking-[0.3px] text-dim">Масштаб PNG</div>
+      <FieldLabel className="mb-[5px]">Масштаб PNG</FieldLabel>
       <select
         value={scale}
         aria-label="Масштаб PNG"
