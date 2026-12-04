@@ -1,8 +1,8 @@
 /* Секция холста: размер, чипы, масштаб вида и тумблеры сетки. */
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
+import { IconButton } from './ui/Button';
 import { FieldLabel } from './ui/FieldLabel';
-import { Icon } from './ui/Icon';
 import { Panel } from './ui/Panel';
 import { Readout } from './ui/Readout';
 import { Slider } from './ui/Slider';
@@ -10,8 +10,6 @@ import { Stepper } from './ui/Stepper';
 import { Toggle } from './ui/Toggle';
 
 const CHIPS = [8, 16, 32, 48, 64];
-const ZOOM_BTN =
-  'flex h-[29px] w-[29px] flex-none items-center justify-center border border-line2 bg-surface2 text-muted shadow-[0_3px_0_var(--color-shadow)] transition duration-100 hover:-translate-y-px hover:text-ink hover:shadow-[0_4px_0_var(--color-shadow)] active:translate-y-0.5 active:shadow-[0_1px_0_var(--color-shadow)]';
 
 export function CanvasPanel() {
   const w = useEditor((s) => s.w);
@@ -64,15 +62,13 @@ export function CanvasPanel() {
 
       <FieldLabel className="mt-[9px] mb-[5px]">Масштаб вида</FieldLabel>
       <div className="flex items-center gap-2">
-        <button
-          type="button"
+        <IconButton
+          label="Отдалить"
           title="Отдалить (−)"
-          aria-label="Отдалить"
+          size="sm"
+          icon="minus"
           onClick={() => editorActions.zoomOut()}
-          className={ZOOM_BTN}
-        >
-          <Icon name="minus" size={16} />
-        </button>
+        />
         <Slider
           label="Масштаб"
           value={percent}
@@ -81,24 +77,20 @@ export function CanvasPanel() {
           step={5}
           onChange={(value) => editorActions.setZoom(value / 100)}
         />
-        <button
-          type="button"
+        <IconButton
+          label="Приблизить"
           title="Приблизить (+)"
-          aria-label="Приблизить"
+          size="sm"
+          icon="plus"
           onClick={() => editorActions.zoomIn()}
-          className={ZOOM_BTN}
-        >
-          <Icon name="plus" size={16} />
-        </button>
-        <button
-          type="button"
+        />
+        <IconButton
+          label="Вписать"
           title="Вписать (0)"
-          aria-label="Вписать"
+          size="sm"
+          icon="fit"
           onClick={() => editorActions.zoomFit()}
-          className={ZOOM_BTN}
-        >
-          <Icon name="fit" size={16} />
-        </button>
+        />
       </div>
       <div className="mt-0.5 flex justify-end">
         <Readout>{percent}%</Readout>

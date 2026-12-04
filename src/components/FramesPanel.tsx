@@ -1,11 +1,11 @@
 /* Секция анимации: кадры, воспроизведение, FPS и призрак кадра. */
 import { useLayoutEffect, useRef } from 'react';
-import type { ReactNode } from 'react';
 import { config } from '../core/config';
 import { frames } from '../core/frames';
 import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
+import { IconButton } from './ui/Button';
 import { Icon } from './ui/Icon';
 import { Panel } from './ui/Panel';
 import { Readout } from './ui/Readout';
@@ -13,36 +13,6 @@ import { Slider } from './ui/Slider';
 import { Toggle } from './ui/Toggle';
 
 const MAX = config.MAX_FRAMES;
-
-interface MiniButtonProps {
-  label: string;
-  active?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}
-
-function MiniButton({ label, active, disabled, onClick, children }: MiniButtonProps) {
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        'inline-flex h-[30px] w-[30px] flex-none items-center justify-center border transition duration-100',
-        'disabled:pointer-events-none disabled:opacity-35',
-        active
-          ? 'border-lime/55 text-lime shadow-[0_2px_0_var(--color-shadow),0_0_10px_rgba(167,240,112,0.3)]'
-          : 'border-line2 bg-surface2 text-muted shadow-[0_2px_0_var(--color-shadow)] hover:text-ink hover:shadow-[0_3px_0_var(--color-shadow)]'
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 interface ThumbProps {
   index: number;
@@ -144,33 +114,39 @@ export function FramesPanel() {
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <MiniButton label="Предыдущий кадр (,)" onClick={() => editorActions.stepFrame(-1)}>
-          <Icon name="chevL" size={16} />
-        </MiniButton>
-        <MiniButton
+        <IconButton
+          label="Предыдущий кадр (,)"
+          size="sm"
+          icon="chevL"
+          onClick={() => editorActions.stepFrame(-1)}
+        />
+        <IconButton
           label={playing ? 'Пауза (P)' : 'Играть (P)'}
+          size="sm"
+          icon={playing ? 'pause' : 'play'}
           active={playing}
           onClick={() => editorActions.togglePlay()}
-        >
-          <Icon name={playing ? 'pause' : 'play'} size={16} />
-        </MiniButton>
-        <MiniButton label="Следующий кадр (.)" onClick={() => editorActions.stepFrame(1)}>
-          <Icon name="chevR" size={16} />
-        </MiniButton>
-        <MiniButton
+        />
+        <IconButton
+          label="Следующий кадр (.)"
+          size="sm"
+          icon="chevR"
+          onClick={() => editorActions.stepFrame(1)}
+        />
+        <IconButton
           label="Дублировать кадр (Shift+N)"
+          size="sm"
+          icon="copy"
           disabled={framesCount >= MAX}
           onClick={() => editorActions.addFrame(true)}
-        >
-          <Icon name="copy" size={16} />
-        </MiniButton>
-        <MiniButton
+        />
+        <IconButton
           label="Удалить кадр"
+          size="sm"
+          icon="trash"
           disabled={framesCount <= 1}
           onClick={() => editorActions.removeFrame()}
-        >
-          <Icon name="trash" size={16} />
-        </MiniButton>
+        />
         <span className="min-w-[34px] font-mono text-[10.5px] font-semibold text-cyan">
           {frameIndex + 1}/{framesCount}
         </span>

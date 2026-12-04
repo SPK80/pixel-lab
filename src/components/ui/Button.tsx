@@ -54,23 +54,63 @@ export function Button({
   );
 }
 
+type IconButtonSize = 'md' | 'sm';
+
+interface IconButtonSizeStyle {
+  /** Размер и тактильное движение. */
+  box: string;
+  /** Обычное состояние: рамка, цвет, тени. */
+  idle: string;
+  /** Активное состояние: рамка, цвет, тени. */
+  active: string;
+  icon: number;
+}
+
+const ICON_SIZES: Record<IconButtonSize, IconButtonSizeStyle> = {
+  md: {
+    box: 'h-[34px] w-[34px] hover:-translate-y-px active:translate-y-0.5',
+    idle:
+      'border-line2 text-muted shadow-[0_3px_0_var(--color-shadow)] ' +
+      'hover:shadow-[0_4px_0_var(--color-shadow)] active:shadow-[0_1px_0_var(--color-shadow)]',
+    active:
+      'border-lime/50 text-lime shadow-[0_3px_0_var(--color-shadow)] ' +
+      'hover:shadow-[0_4px_0_var(--color-shadow)] active:shadow-[0_1px_0_var(--color-shadow)]',
+    icon: 20
+  },
+  sm: {
+    box: 'h-[30px] w-[30px] active:translate-y-0.5',
+    idle:
+      'border-line2 text-muted shadow-[0_2px_0_var(--color-shadow)] ' +
+      'hover:shadow-[0_3px_0_var(--color-shadow)] active:shadow-[0_1px_0_var(--color-shadow)]',
+    active:
+      'border-lime/55 text-lime shadow-[0_2px_0_var(--color-shadow),0_0_10px_rgba(167,240,112,0.3)] ' +
+      'hover:shadow-[0_3px_0_var(--color-shadow),0_0_10px_rgba(167,240,112,0.3)] ' +
+      'active:shadow-[0_1px_0_var(--color-shadow)]',
+    icon: 16
+  }
+};
+
 interface IconButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   active?: boolean;
   icon: string;
   iconSize?: number;
   label: string;
+  size?: IconButtonSize;
 }
 
 export function IconButton({
   active,
   icon,
-  iconSize = 20,
+  iconSize,
   label,
+  size = 'md',
   className,
   type = 'button',
   ...rest
 }: IconButtonProps) {
+  const style = ICON_SIZES[size];
+
   return (
     <button
       type={type}
@@ -78,19 +118,15 @@ export function IconButton({
       title={label}
       aria-pressed={active}
       className={cn(
-        'inline-flex h-[34px] w-[34px] flex-none items-center justify-center border',
-        'shadow-[0_3px_0_var(--color-shadow)] transition duration-100',
-        'hover:-translate-y-px hover:text-ink hover:shadow-[0_4px_0_var(--color-shadow)]',
-        'active:translate-y-0.5 active:shadow-[0_1px_0_var(--color-shadow)]',
-        'disabled:pointer-events-none disabled:opacity-35',
-        active
-          ? 'border-lime/50 text-lime'
-          : 'border-line2 bg-surface2 text-muted',
+        'inline-flex flex-none items-center justify-center border bg-surface2 transition duration-100',
+        'hover:text-ink disabled:pointer-events-none disabled:opacity-35',
+        style.box,
+        active ? style.active : style.idle,
         className
       )}
       {...rest}
     >
-      <Icon name={icon} size={iconSize} />
+      <Icon name={icon} size={iconSize ?? style.icon} />
     </button>
   );
 }
