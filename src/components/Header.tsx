@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { editorActions, useEditor } from "../store/editor";
 import { cn } from "../lib/cn";
-import { Icon } from "./ui/Icon";
 import { Button, IconButton } from "./ui/Button";
 
 function Logo() {
@@ -103,10 +102,10 @@ export function Header() {
         />
         <Button
           variant="primary"
+          icon="down"
           onClick={() => editorActions.exportPNG()}
           title="Скачать PNG (Ctrl+S)"
         >
-          <Icon name="down" size={16} />
           <span className="hidden sm:inline">Скачать PNG</span>
         </Button>
       </div>

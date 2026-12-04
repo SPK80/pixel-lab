@@ -6,7 +6,6 @@ import { useCanvasPointer } from '../hooks/useCanvasPointer';
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
 import { Button, IconButton } from './ui/Button';
-import { Icon } from './ui/Icon';
 
 export function CanvasStage() {
   const artRef = useRef<HTMLCanvasElement>(null);
@@ -69,10 +68,10 @@ export function CanvasStage() {
 
         <Button
           variant="danger"
+          icon="trash"
           onClick={() => editorActions.clear()}
           title="Очистить холст (Delete)"
         >
-          <Icon name="trash" size={16} />
           <span className="hidden sm:inline">Очистить</span>
         </Button>
 
@@ -82,10 +81,10 @@ export function CanvasStage() {
 
         <Button
           variant="violet"
+          icon="dice"
           onClick={() => editorActions.randomSprite()}
           title="Сгенерировать случайный симметричный спрайт"
         >
-          <Icon name="dice" size={16} />
           <span className="hidden sm:inline">Случайный спрайт</span>
         </Button>
       </div>

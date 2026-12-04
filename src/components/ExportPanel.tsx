@@ -1,7 +1,6 @@
 /* Секция экспорта: масштаб PNG, скачивание, буфер и спрайт-лист. */
 import { editorActions, useEditor } from '../store/editor';
 import { Button } from './ui/Button';
-import { Icon } from './ui/Icon';
 import { Panel } from './ui/Panel';
 
 const SCALES = [
@@ -32,29 +31,29 @@ export function ExportPanel() {
 
       <Button
         variant="primary"
+        icon="down"
         onClick={() => editorActions.exportPNG()}
         className="mt-2.5 w-full justify-center"
       >
-        <Icon name="down" size={16} />
         Скачать PNG
       </Button>
 
       <Button
         variant="ghost"
+        icon="copy"
         onClick={() => editorActions.copy()}
         className="mt-2 w-full justify-center"
       >
-        <Icon name="copy" size={16} />
         Копировать в буфер
       </Button>
 
       <Button
         variant="ghost"
+        icon="down"
         onClick={() => editorActions.exportSheet()}
         title="Все кадры одной полосой"
         className="mt-2 w-full justify-center"
       >
-        <Icon name="down" size={16} />
         Спрайт-лист PNG
       </Button>
     </Panel>

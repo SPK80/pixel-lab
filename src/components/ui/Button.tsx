@@ -28,12 +28,18 @@ const VARIANTS: Record<Variant, string> = {
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
+  /** Иконка перед текстом кнопки. */
+  icon?: string;
+  iconSize?: number;
 }
 
 export function Button({
   variant = 'ghost',
+  icon,
+  iconSize = 16,
   className,
   type = 'button',
+  children,
   ...rest
 }: ButtonProps) {
   return (
@@ -41,7 +47,10 @@ export function Button({
       type={type}
       className={cn(BASE, VARIANTS[variant], className)}
       {...rest}
-    />
+    >
+      {icon && <Icon name={icon} size={iconSize} />}
+      {children}
+    </button>
   );
 }
 
