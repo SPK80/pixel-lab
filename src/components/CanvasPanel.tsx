@@ -1,7 +1,7 @@
 /* Секция холста: размер, чипы, масштаб вида и тумблеры сетки. */
 import { editorActions, useEditor } from '../store/editor';
-import { cn } from '../lib/cn';
 import { IconButton } from './ui/Button';
+import { Chips } from './ui/Chips';
 import { FieldLabel } from './ui/FieldLabel';
 import { Panel } from './ui/Panel';
 import { Readout } from './ui/Readout';
@@ -41,24 +41,13 @@ export function CanvasPanel() {
         />
       </div>
 
-      <div className="mt-[9px] flex flex-wrap gap-1.5">
-        {CHIPS.map((n) => (
-          <button
-            key={n}
-            type="button"
-            title={`${n}×${n}`}
-            onClick={() => editorActions.resize(n, n)}
-            className={cn(
-              'border px-2 py-[7px] font-px text-[7px] transition duration-100',
-              w === n && h === n
-                ? 'border-cyan/60 bg-cyan/10 text-cyan'
-                : 'border-line bg-bg1 text-muted hover:border-line2 hover:text-ink'
-            )}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
+      <Chips
+        className="mt-[9px]"
+        options={CHIPS}
+        isActive={(n) => w === n && h === n}
+        getTitle={(n) => `${n}×${n}`}
+        onSelect={(n) => editorActions.resize(n, n)}
+      />
 
       <FieldLabel className="mt-[9px] mb-[5px]">Масштаб вида</FieldLabel>
       <div className="flex items-center gap-2">
