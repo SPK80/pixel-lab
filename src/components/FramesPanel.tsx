@@ -143,9 +143,9 @@ export function FramesPanel() {
           disabled={framesCount >= MAX}
           onClick={() => editorActions.addFrame(true)}
         />
-        <span className="min-w-[34px] font-mono text-[10.5px] font-semibold text-cyan">
+        <Readout align="left">
           {frameIndex + 1}/{framesCount}
-        </span>
+        </Readout>
       </div>
 
       <div className="mt-1.5 flex items-center gap-2">
