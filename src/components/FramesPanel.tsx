@@ -6,7 +6,6 @@ import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
 import { IconButton } from './ui/Button';
-import { Icon } from './ui/Icon';
 import { Panel } from './ui/Panel';
 import { Readout } from './ui/Readout';
 import { Slider } from './ui/Slider';
@@ -101,16 +100,6 @@ export function FramesPanel() {
             />
           ))}
         </div>
-        <button
-          type="button"
-          title="Добавить кадр (N)"
-          aria-label="Добавить кадр"
-          disabled={framesCount >= MAX}
-          onClick={() => editorActions.addFrame(false)}
-          className="flex h-[42px] w-[42px] flex-none items-center justify-center border border-dashed border-line2 bg-bg1 text-muted transition duration-100 hover:border-cyan hover:text-cyan disabled:pointer-events-none disabled:opacity-35"
-        >
-          <Icon name="plus" size={16} />
-        </button>
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -134,11 +123,11 @@ export function FramesPanel() {
           onClick={() => editorActions.stepFrame(1)}
         />
         <IconButton
-          label="Дублировать кадр (Shift+N)"
+          label="Добавить кадр (N)"
           size="sm"
-          icon="copy"
+          icon="plus"
           disabled={framesCount >= MAX}
-          onClick={() => editorActions.addFrame(true)}
+          onClick={() => editorActions.addFrame(false)}
         />
         <IconButton
           label="Удалить кадр"
@@ -146,6 +135,13 @@ export function FramesPanel() {
           icon="trash"
           disabled={framesCount <= 1}
           onClick={() => editorActions.removeFrame()}
+        />
+        <IconButton
+          label="Дублировать кадр (Shift+N)"
+          size="sm"
+          icon="copy"
+          disabled={framesCount >= MAX}
+          onClick={() => editorActions.addFrame(true)}
         />
         <span className="min-w-[34px] font-mono text-[10.5px] font-semibold text-cyan">
           {frameIndex + 1}/{framesCount}
