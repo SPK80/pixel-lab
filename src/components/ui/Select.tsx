@@ -21,7 +21,7 @@ export function Select({ label, value, options, onChange, className }: SelectPro
       aria-label={label}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        'h-8 w-full cursor-pointer border border-line2 bg-bg1 px-2 text-[12.5px] font-medium text-ink transition hover:border-cyan',
+        'h-8 w-full cursor-pointer border border-line2 bg-bg1 pl-2 pr-3 text-[12.5px] font-medium text-ink transition hover:border-cyan focus-visible:border-cyan focus-visible:outline-none',
         className
       )}
     >
