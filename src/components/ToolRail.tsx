@@ -1,8 +1,7 @@
-/* Рейл инструментов: физические горячие клавиши и подсказки. */
+﻿/* Рельса инструментов: выбор кисти/фигуры. */
 import { config } from '../core/config';
 import { editorActions, useEditor } from '../store/editor';
-import { cn } from '../lib/cn';
-import { Icon } from './ui/Icon';
+import { ToolButton } from './ToolButton';
 
 export function ToolRail() {
   const tool = useEditor((s) => s.tool);
@@ -17,31 +16,12 @@ export function ToolRail() {
           {i === 5 && (
             <hr className="my-[3px] h-px w-8 flex-none border-0 border-t border-line2 max-[920px]:h-7 max-[920px]:w-px max-[920px]:border-t-0 max-[920px]:border-l" />
           )}
-          <button
-            type="button"
-            onClick={() => editorActions.setTool(item.id, true)}
-            title={`${item.name} (${item.key})`}
-            aria-label={item.name}
-            aria-pressed={tool === item.id}
-            className={cn(
-              'anim-pop relative flex h-[46px] w-[46px] flex-none items-center justify-center border transition duration-[130ms]',
-              'hover:border-line2 hover:bg-surface2 hover:text-ink hover:shadow-[0_3px_0_var(--color-shadow)]',
-              tool === item.id
-                ? 'border-cyan/55 bg-[linear-gradient(160deg,rgba(82,229,255,0.15),rgba(123,92,255,0.12))] text-cyan shadow-[0_3px_0_var(--color-shadow),0_0_14px_rgba(82,229,255,0.2)]'
-                : 'border-transparent text-muted'
-            )}
-            style={{ animationDelay: `${i * 45 + 100}ms` }}
-          >
-            <Icon name={item.id} size={22} />
-            <span
-              className={cn(
-                'pointer-events-none absolute right-[3px] bottom-[2px] font-px text-[7px]',
-                tool === item.id ? 'text-cyan' : 'text-dim'
-              )}
-            >
-              {item.key}
-            </span>
-          </button>
+          <ToolButton
+            tool={item}
+            active={tool === item.id}
+            onSelect={(id) => editorActions.setTool(id, true)}
+            animationDelay={`${i * 45 + 100}ms`}
+          />
         </div>
       ))}
     </nav>
