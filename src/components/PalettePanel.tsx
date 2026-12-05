@@ -4,9 +4,13 @@ import { editorActions, useEditor } from '../store/editor';
 import type { PaletteId } from '../core/types';
 import { FieldLabel } from './ui/FieldLabel';
 import { Panel } from './ui/Panel';
+import { Select } from './ui/Select';
 import { Swatch } from './ui/Swatch';
 
-const PALETTE_IDS = Object.keys(config.PALETTES) as PaletteId[];
+const PALETTE_OPTIONS = (Object.keys(config.PALETTES) as PaletteId[]).map((id) => ({
+  value: id,
+  label: config.PALETTES[id].name
+}));
 
 export function PalettePanel() {
   const palette = useEditor((s) => s.palette);
@@ -16,18 +20,12 @@ export function PalettePanel() {
 
   return (
     <Panel title="ПАЛИТРА" accent="var(--color-cyan)" index={1}>
-      <select
+      <Select
+        label="Палитра"
         value={palette}
-        aria-label="Палитра"
-        onChange={(e) => editorActions.setPalette(e.target.value as PaletteId)}
-        className="h-8 w-full cursor-pointer border border-line2 bg-bg1 px-2 text-[12.5px] font-medium text-ink transition hover:border-cyan"
-      >
-        {PALETTE_IDS.map((id) => (
-          <option key={id} value={id}>
-            {config.PALETTES[id].name}
-          </option>
-        ))}
-      </select>
+        options={PALETTE_OPTIONS}
+        onChange={(value) => editorActions.setPalette(value as PaletteId)}
+      />
 
       <div className="mt-2.5 grid grid-cols-8 gap-1.5">
         {colors.map((color) => (

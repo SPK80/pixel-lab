@@ -61,7 +61,7 @@ pixel-lab/
 │       ├── StatusBar.tsx   инструмент, кадр, координаты, размер, зум
 │       ├── Toasts.tsx      всплывающие уведомления
 │       ├── HelpDialog.tsx  диалог «Горячие клавиши» на <dialog>
-│       └── ui/             Button, Icon, Panel, Slider, Stepper, Toggle, FieldLabel, Readout, Swatch, Kbd
+│       └── ui/             Button, Icon, Panel, Slider, Stepper, Toggle, Select, FieldLabel, Readout, Swatch, Kbd
 └── dist/                   генерируется `bun run build` (в .gitignore)
 ```
 
@@ -166,9 +166,9 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 
 Универсальные примитивы — `components/ui/`: `Button`/`IconButton`, `Icon`
 (спрайт `#i-<name>`, имена типизированы как `IconName`), `Panel`, `Slider`,
-`Stepper`, `Toggle`, `FieldLabel` и `Readout` (единая типографика подписей и
-чисел в панелях), `Swatch` (образец цвета: клик — основной, ПКМ — вторичный),
-`Kbd` (клавиша в подсказках).
+`Stepper`, `Toggle`, `Select`, `FieldLabel` и `Readout` (единая типографика
+подписей и чисел в панелях), `Swatch` (образец цвета: клик — основной, ПКМ —
+вторичный), `Kbd` (клавиша в подсказках).
 
 ### Адаптив
 

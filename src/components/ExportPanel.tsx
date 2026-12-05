@@ -3,6 +3,7 @@ import { editorActions, useEditor } from '../store/editor';
 import { Button } from './ui/Button';
 import { FieldLabel } from './ui/FieldLabel';
 import { Panel } from './ui/Panel';
+import { Select } from './ui/Select';
 
 const SCALES = [
   { value: 1, label: '×1 — оригинал' },
@@ -17,18 +18,12 @@ export function ExportPanel() {
   return (
     <Panel title="ЭКСПОРТ" accent="var(--color-blue)" index={6}>
       <FieldLabel className="mb-[5px]">Масштаб PNG</FieldLabel>
-      <select
+      <Select
+        label="Масштаб PNG"
         value={scale}
-        aria-label="Масштаб PNG"
-        onChange={(e) => editorActions.setScale(Number(e.target.value))}
-        className="h-8 w-full cursor-pointer border border-line2 bg-bg1 px-2 text-[12.5px] font-medium text-ink transition hover:border-cyan"
-      >
-        {SCALES.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
-          </option>
-        ))}
-      </select>
+        options={SCALES}
+        onChange={(value) => editorActions.setScale(Number(value))}
+      />
 
       <Button
         variant="primary"

@@ -18,7 +18,7 @@ PIXEL LAB — a pixel-art editor. The pixel engine is imperative TypeScript in `
 - `src/core/*.ts` is the imperative engine and the source of truth. It owns `S` (persisted drawing + settings) and `rt` (session-only: history, drag/hover, save timer, playback timer, DPR). Mutate the objects in place and import them directly.
 - React never owns drawing state. `src/store/editor.ts` projects `S`/`rt` into a Zustand store (`useEditor`) and exposes `editorActions`. `syncEditor()` refreshes the projection; `core` must not import the store.
 - `src/core/ui-signal.ts` is the one-way bridge: core calls `notifyUI()` after mutations, `main.tsx` subscribes it to `syncEditor`. If you mutate `S`/`rt` manually, call `notifyUI()` (or `syncEditor()` from the UI layer) or the DOM will not update.
-- Components live in `src/components/`; generic primitives in `src/components/ui/` (`Button`, `Icon`, `Panel`, `Slider`, `Stepper`, `Toggle`). Hooks in `src/hooks/` handle hotkeys, pointer input and save-on-unload.
+- Components live in `src/components/`; generic primitives in `src/components/ui/` (`Button`, `Icon`, `Panel`, `Slider`, `Stepper`, `Toggle`, `Select`). Hooks in `src/hooks/` handle hotkeys, pointer input and save-on-unload.
 - Function-level cycles exist (`canvas` ↔ `frames` ↔ `history`, `actions` ↔ `colors`). They are safe because modules only touch each other inside functions called after boot; do not add top-level reads of a cyclic module.
 - Canvases are attached by refs: `CanvasStage` calls `canvas.attach({ art, ov, vp, wrap })` and detaches on unmount; `PreviewPanel` calls `canvas.attachPreview(cv)`. There is no `dom.js`.
 - `src/core/types.ts` holds shared types; `config.ts` holds `LSKEY`, `MAX_FRAMES`, `FRAME_KEYS`, `PALETTES`, `TOOLS`.
