@@ -1,5 +1,5 @@
 /* Выбор инструмента. */
-import { S } from './state';
+import { editorState } from './state';
 import { canvas as C } from './canvas';
 import { queueSave } from './storage';
 import { audio as A } from './feedback';
@@ -8,7 +8,7 @@ import { notifyUI } from './ui-signal';
 import type { ToolId } from './types';
 
 export function selectTool(id: ToolId, sound = false): void {
-  S.tool = id;
+  editorState.tool = id;
   const t = config.TOOLS.find((tool) => tool.id === id);
   C.drawOverlay();
   queueSave();

@@ -29,7 +29,7 @@ pixel-lab/
 │   │   ├── types.ts        общие типы (ToolId, Frame, Snapshot, DragState…)
 │   │   ├── utils.ts        clamp, hex↔rgb(a), darken, base64
 │   │   ├── config.ts       LSKEY, MAX_FRAMES, FRAME_KEYS, PALETTES, TOOLS
-│   │   ├── state.ts        S — сохраняемое состояние, rt — рантайм сессии
+│   │   ├── state.ts        editorState — сохраняемое состояние, runtimeState — рантайм сессии
 │   │   ├── ui-signal.ts    notifyUI / subscribeUI — мост ядро → React
 │   │   ├── pixels.ts       операции над RGBA-буфером, фигуры, заливка, спрей
 │   │   ├── feedback.ts     WebAudio-сигналы и очередь тостов
@@ -73,16 +73,16 @@ pixel-lab/
 пользователь → React-компонент / hook
              → editorActions  (src/store/editor.ts)
              → ядро          (src/core/*)
-             → S / rt меняются на месте
+             → editorState / runtimeState меняются на месте
              → canvas.render() / storage.queue() / notifyUI()
              → subscribeUI → syncEditor() → useEditor.setState()
              → React перерисовывает интерфейс
 ```
 
 - `src/core` не импортирует React и store — только `ui-signal`.
-- `useEditor` — проекция `S`/`rt`, а не второе состояние. Источник истины
-  всегда `S` (сохраняемое) и `rt` (сессия). Меняйте поля на месте.
-- После ручного изменения `S`/`rt` вызовите `notifyUI()` (ядро) или
+- `useEditor` — проекция `editorState`/`runtimeState`, а не второе состояние. Источник истины
+  всегда `editorState` (сохраняемое) и `runtimeState` (сессия). Меняйте поля на месте.
+- После ручного изменения `editorState`/`runtimeState` вызовите `notifyUI()` (ядро) или
   `editorActions.sync()` (UI), иначе React не узнает об изменении.
 - `editorActions` — публичный API интерфейса: инструменты, цвета, кисть, зум,
   тумблеры, FPS, размер холста, история, кадры, экспорт, помощь.
@@ -96,7 +96,7 @@ pixel-lab/
 | `types.ts` | типы | `ToolId`, `PaletteId`, `Cell`, `RGBA`, `Frame`, `Snapshot`, `DragState`, `ToastKind`, `CanvasRefs` |
 | `utils.ts` | `clamp`, `hexRgb`, `rgbHex`, `hexRgba`, `darken`, `b64`, `unb64`, `util` | утилиты |
 | `config.ts` | `config` | `LSKEY`, `MAX_FRAMES`, `FRAME_KEYS`, `PALETTES`, `TOOLS` |
-| `state.ts` | `S`, `rt` | данные рисунка/настройки и рантайм |
+| `state.ts` | `editorState`, `runtimeState` | данные рисунка/настройки и рантайм |
 | `ui-signal.ts` | `notifyUI`, `subscribeUI` | уведомление React-слоя |
 | `pixels.ts` | `pixels` | `inside`, `setRaw`, `getPx`, `plotBrush`, `lineCells`, `rectCells`, `ellipseCells`, `shapeCells`, `expandCells`, `sprayAt`, `fillRegion` |
 | `feedback.ts` | `audio`, `toast`, `subscribeToasts` | звуки и тосты |
@@ -117,7 +117,7 @@ pixel-lab/
 
 ## Состояние
 
-`S` (`src/core/state.ts`) — сохраняемые данные и настройки:
+`editorState` (`src/core/state.ts`) — сохраняемые данные и настройки:
 
 ```
 w, h, px (Uint8ClampedArray), img       размеры и буфер рисунка
@@ -131,7 +131,7 @@ shapeFill, sound                        тумблеры
 fitCell, cell                           вычисленная геометрия холста
 ```
 
-`rt` — только на время сессии:
+`runtimeState` — только на время сессии:
 
 ```
 undoStack, redoStack                    история
@@ -140,7 +140,7 @@ playing, playTimer                      воспроизведение аним�
 ovDpr, saveTimer, coords                DPR оверлея, дебаунс, координаты
 ```
 
-Инвариант кадров: `S.px === S.frames[S.frameIndex]`. После подмены буфера или
+Инвариант кадров: `editorState.px === editorState.frames[editorState.frameIndex]`. После подмены буфера или
 размера вызывайте `canvas.rebuild()`, затем `computeFit()`/`render()`.
 
 ---
@@ -183,7 +183,7 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 
 ## Кадры и анимация
 
-- Все кадры одного размера; активный кадр — `S.frames[S.frameIndex]`.
+- Все кадры одного размера; активный кадр — `editorState.frames[editorState.frameIndex]`.
 - Миниатюры регистрируются React-компонентом `FrameThumb` и рисуются через
   `putImageData`; `canvas.render()` перерисовывает активную.
 - Размер холста общий: `editorActions.resize` → `frames.resizeAll` центрирует
@@ -192,7 +192,7 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
   отменяет и рисование, и операции с кадрами/размером.
 - `add(true)` дублирует кадр, `add(false)` вставляет пустой; `remove()` удаляет
   текущий (последний нельзя). Лимит — `config.MAX_FRAMES` (32).
-- Воспроизведение — `setInterval` со скоростью `S.fps` (1–24). Рисование,
+- Воспроизведение — `setInterval` со скоростью `editorState.fps` (1–24). Рисование,
   undo/redo, изменение размера и очистка останавливают проигрывание.
 - Призрак прошлого кадра рисуется в оверлее (`frames.drawOnion`), когда включён
   `onion` и анимация не играет.
@@ -243,7 +243,7 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 
 | Клавиши | Действие |
 |---|---|
-| `B` `E` `S` `G` `I` `L` `R` `O` | карандаш, ластик, спрей, заливка, пипетка, линия, прямоугольник, эллипс |
+| `B` `E` `editorState` `G` `I` `L` `R` `O` | карандаш, ластик, спрей, заливка, пипетка, линия, прямоугольник, эллипс |
 | `X` | поменять основной/вторичный цвет |
 | `M` | симметрия X |
 | `N` / `Shift+N` | добавить пустой / дублировать текущий кадр |

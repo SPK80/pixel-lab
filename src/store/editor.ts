@@ -1,6 +1,6 @@
-/* UI-состояние: проекция императивного ядра (S/rt) для React-компонентов. */
+/* UI-состояние: проекция императивного ядра (editorState/runtimeState) для React-компонентов. */
 import { create } from 'zustand';
-import { S, rt } from '../core/state';
+import { editorState, runtimeState } from '../core/state';
 import { storage } from '../core/storage';
 import { actions } from '../core/actions';
 import { canvas } from '../core/canvas';
@@ -55,32 +55,32 @@ let helpOpen = false;
 
 function project(): EditorState {
   return {
-    tool: S.tool,
-    primary: S.primary,
-    secondary: S.secondary,
-    recent: [...S.recent],
-    palette: S.palette,
-    brush: S.brush,
-    zoom: S.zoom,
-    grid: S.grid,
-    checker: S.checker,
-    mirrorX: S.mirrorX,
-    mirrorY: S.mirrorY,
-    shapeFill: S.shapeFill,
-    fps: S.fps,
-    onion: S.onion,
-    sound: S.sound,
-    scale: S.scale,
-    w: S.w,
-    h: S.h,
-    frameIndex: S.frameIndex,
-    framesCount: S.frames.length,
-    playing: rt.playing,
-    spaceHeld: rt.spaceHeld,
-    panning: rt.drag?.mode === 'pan',
-    canUndo: rt.undoStack.length > 0,
-    canRedo: rt.redoStack.length > 0,
-    coords: rt.coords ? ([rt.coords[0], rt.coords[1]] as Cell) : null,
+    tool: editorState.tool,
+    primary: editorState.primary,
+    secondary: editorState.secondary,
+    recent: [...editorState.recent],
+    palette: editorState.palette,
+    brush: editorState.brush,
+    zoom: editorState.zoom,
+    grid: editorState.grid,
+    checker: editorState.checker,
+    mirrorX: editorState.mirrorX,
+    mirrorY: editorState.mirrorY,
+    shapeFill: editorState.shapeFill,
+    fps: editorState.fps,
+    onion: editorState.onion,
+    sound: editorState.sound,
+    scale: editorState.scale,
+    w: editorState.w,
+    h: editorState.h,
+    frameIndex: editorState.frameIndex,
+    framesCount: editorState.frames.length,
+    playing: runtimeState.playing,
+    spaceHeld: runtimeState.spaceHeld,
+    panning: runtimeState.drag?.mode === 'pan',
+    canUndo: runtimeState.undoStack.length > 0,
+    canRedo: runtimeState.redoStack.length > 0,
+    coords: runtimeState.coords ? ([runtimeState.coords[0], runtimeState.coords[1]] as Cell) : null,
     saveStatus: storage.status,
     savedAt: storage.savedAt,
     helpOpen
@@ -89,7 +89,7 @@ function project(): EditorState {
 
 export const useEditor = create<EditorState>(() => project());
 
-/** Синхронизировать React-слой с текущими S/rt. */
+/** Синхронизировать React-слой с текущими editorState/runtimeState. */
 export function syncEditor(): void {
   useEditor.setState(project());
 }
@@ -97,9 +97,9 @@ export function syncEditor(): void {
 type BoolKey = 'grid' | 'checker' | 'mirrorX' | 'mirrorY' | 'shapeFill' | 'onion';
 
 function resizeCanvas(nw: number, nh: number): void {
-  const w = util.clamp(Math.round(nw) || S.w, 4, 64);
-  const h = util.clamp(Math.round(nh) || S.h, 4, 64);
-  if (w === S.w && h === S.h) {
+  const w = util.clamp(Math.round(nw) || editorState.w, 4, 64);
+  const h = util.clamp(Math.round(nh) || editorState.h, 4, 64);
+  if (w === editorState.w && h === editorState.h) {
     syncEditor();
     return;
   }
@@ -147,14 +147,14 @@ export const editorActions = {
   },
 
   setPalette(id: PaletteId): void {
-    S.palette = id;
+    editorState.palette = id;
     audio.toggle();
     storage.queue();
     syncEditor();
   },
 
   setBrush(n: number): void {
-    S.brush = util.clamp(Math.round(n), 1, 4);
+    editorState.brush = util.clamp(Math.round(n), 1, 4);
     canvas.drawOverlay();
     storage.queue();
     syncEditor();
@@ -165,12 +165,12 @@ export const editorActions = {
   },
 
   zoomIn(): void {
-    canvas.setZoom(S.zoom * 1.25);
+    canvas.setZoom(editorState.zoom * 1.25);
     audio.toggle();
   },
 
   zoomOut(): void {
-    canvas.setZoom(S.zoom / 1.25);
+    canvas.setZoom(editorState.zoom / 1.25);
     audio.toggle();
   },
 
@@ -180,7 +180,7 @@ export const editorActions = {
   },
 
   toggle(key: BoolKey): void {
-    S[key] = !S[key];
+    editorState[key] = !editorState[key];
     if (key === 'grid' || key === 'mirrorX' || key === 'mirrorY' || key === 'onion') {
       canvas.drawOverlay();
     }
@@ -190,7 +190,7 @@ export const editorActions = {
   },
 
   setOnion(value: boolean): void {
-    S.onion = value;
+    editorState.onion = value;
     canvas.drawOverlay();
     audio.toggle();
     storage.queue();
@@ -198,14 +198,14 @@ export const editorActions = {
   },
 
   setSound(value: boolean): void {
-    S.sound = value;
+    editorState.sound = value;
     if (value) audio.toggle();
     storage.queue();
     syncEditor();
   },
 
   setScale(value: number): void {
-    S.scale = value;
+    editorState.scale = value;
     audio.toggle();
     storage.queue();
     syncEditor();
@@ -281,7 +281,7 @@ export const editorActions = {
     syncEditor();
   },
 
-  /** Обновить React-слой после ручных изменений S/rt. */
+  /** Обновить React-слой после ручных изменений editorState/runtimeState. */
   sync(): void {
     syncEditor();
   },

@@ -15,9 +15,9 @@ PIXEL LAB — a pixel-art editor. The pixel engine is imperative TypeScript in `
 ## Architecture
 
 - `src/main.tsx` is the only entrypoint. Boot order: `storage.load()` → `seedInvader()` when nothing was restored → `frames.ensure()` → `subscribeUI(syncEditor)` → `syncEditor()` → render `<App/>`.
-- `src/core/*.ts` is the imperative engine and the source of truth. It owns `S` (persisted drawing + settings) and `rt` (session-only: history, drag/hover, save timer, playback timer, DPR). Mutate the objects in place and import them directly.
-- React never owns drawing state. `src/store/editor.ts` projects `S`/`rt` into a Zustand store (`useEditor`) and exposes `editorActions`. `syncEditor()` refreshes the projection; `core` must not import the store.
-- `src/core/ui-signal.ts` is the one-way bridge: core calls `notifyUI()` after mutations, `main.tsx` subscribes it to `syncEditor`. If you mutate `S`/`rt` manually, call `notifyUI()` (or `syncEditor()` from the UI layer) or the DOM will not update.
+- `src/core/*.ts` is the imperative engine and the source of truth. It owns `editorState` (persisted drawing + settings) and `runtimeState` (session-only: history, drag/hover, save timer, playback timer, DPR). Mutate the objects in place and import them directly.
+- React never owns drawing state. `src/store/editor.ts` projects `editorState`/`runtimeState` into a Zustand store (`useEditor`) and exposes `editorActions`. `syncEditor()` refreshes the projection; `core` must not import the store.
+- `src/core/ui-signal.ts` is the one-way bridge: core calls `notifyUI()` after mutations, `main.tsx` subscribes it to `syncEditor`. If you mutate `editorState`/`runtimeState` manually, call `notifyUI()` (or `syncEditor()` from the UI layer) or the DOM will not update.
 - Components live in `src/components/`; generic primitives in `src/components/ui/` (`Button`, `Icon`, `Panel`, `Slider`, `Stepper`, `Toggle`, `Select`). Hooks in `src/hooks/` handle hotkeys, pointer input and save-on-unload.
 - Function-level cycles exist (`canvas` ↔ `frames` ↔ `history`, `actions` ↔ `colors`). They are safe because modules only touch each other inside functions called after boot; do not add top-level reads of a cyclic module.
 - Canvases are attached by refs: `CanvasStage` calls `canvas.attach({ art, ov, vp, wrap })` and detaches on unmount; `PreviewPanel` calls `canvas.attachPreview(cv)`. There is no `dom.js`.
@@ -25,13 +25,13 @@ PIXEL LAB — a pixel-art editor. The pixel engine is imperative TypeScript in `
 
 ## Pixel / render pipeline
 
-- `S.px` is an RGBA `Uint8ClampedArray` of length `w*h*4`, row-major; empty pixels are alpha 0.
+- `editorState.px` is an RGBA `Uint8ClampedArray` of length `w*h*4`, row-major; empty pixels are alpha 0.
 - After mutating pixels call `canvas.render()`. Hover/shape previews only need `canvas.drawOverlay()`.
-- After replacing `S.px` or changing `S.w`/`S.h`, call `canvas.rebuild()` first, then `computeFit()`/`render()`. `ImageData` is bound to the old buffer and will be stale otherwise. `history.applySnap` and `editorActions.resize` are the reference patterns.
-- `S.cell = fitCell * zoom`; `zoom` is relative to fit, clamped 0.25–4 (UI 25–400%), not absolute pixels. Canvas width/height clamp to 4–64. `canvas.applyCell()` sizes the wrap, both canvases and the checkerboard `--cell`.
+- After replacing `editorState.px` or changing `editorState.w`/`editorState.h`, call `canvas.rebuild()` first, then `computeFit()`/`render()`. `ImageData` is bound to the old buffer and will be stale otherwise. `history.applySnap` and `editorActions.resize` are the reference patterns.
+- `editorState.cell = fitCell * zoom`; `zoom` is relative to fit, clamped 0.25–4 (UI 25–400%), not absolute pixels. Canvas width/height clamp to 4–64. `canvas.applyCell()` sizes the wrap, both canvases and the checkerboard `--cell`.
 - Shapes are previewed during drag and committed on pointerup via `expandCells(shapeCells(...))`; brush size and mirror symmetry are applied there and in `plotBrush`.
-- Call `history.push()` before mutating the buffer. Snapshots contain all frames + active index, capped at 100; undo/redo replaces `S.px` and re-runs rebuild. Do not push or undo mid-drag (`rt.drag` guards this).
-- `src/core/frames.ts` owns `S.frames` with the invariant `S.px === S.frames[S.frameIndex]`. Frame thumbnails are registered by `FrameThumb` through `frames.registerThumb(i, cv)` and painted with `putImageData`; `canvas.render()` repaints the active thumbnail.
+- Call `history.push()` before mutating the buffer. Snapshots contain all frames + active index, capped at 100; undo/redo replaces `editorState.px` and re-runs rebuild. Do not push or undo mid-drag (`runtimeState.drag` guards this).
+- `src/core/frames.ts` owns `editorState.frames` with the invariant `editorState.px === editorState.frames[editorState.frameIndex]`. Frame thumbnails are registered by `FrameThumb` through `frames.registerThumb(i, cv)` and painted with `putImageData`; `canvas.render()` repaints the active thumbnail.
 
 ## Persistence
 
@@ -48,7 +48,7 @@ PIXEL LAB — a pixel-art editor. The pixel engine is imperative TypeScript in `
 - Components are laid out with Tailwind classes. Breakpoints: `<921px` stacked mobile (sticky header + tool rail, stage ~60vh, panels grid), `≥921px` app shell with 280px sidebar, `≥1151px` 306px sidebar and the status-bar hint. Prefer `min-[921px]:`/`max-[920px]:` to match the existing design.
 - Icons come from the inline SVG sprite in `index.html` (`#i-<name>`) via `components/ui/Icon.tsx`. Tools render `#i-<tool.id>`, so adding a tool requires a `config.TOOLS` entry, a matching `<symbol id="i-...">` and the name in the `IconName` union (`ui/Icon.tsx`).
 - Tool hotkeys match physical keys via `e.code` (layout-independent); `?` uses `e.key`. Key handling is disabled while focus is in `input`/`select`/`textarea` (except `Esc`, which blurs). When changing shortcuts, update `src/core/config.ts`, `src/hooks/useHotkeys.ts`, `src/components/HelpDialog.tsx`, and `structure.md`.
-- UI handlers should go through `editorActions` where one exists; direct `S` mutation is for core modules. Right-click on the viewport is a drawing input (`contextmenu` is prevented) and paints the secondary color; on palette/recent swatches it sets the secondary color.
+- UI handlers should go through `editorActions` where one exists; direct `editorState` mutation is for core modules. Right-click on the viewport is a drawing input (`contextmenu` is prevented) and paints the secondary color; on palette/recent swatches it sets the secondary color.
 - The help dialog is a native `<dialog>` opened via `editorActions.openHelp()`; keep backdrop/Esc closing behavior.
 
 ## Gotchas

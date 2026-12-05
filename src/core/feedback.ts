@@ -1,5 +1,5 @@
 /* Обратная связь: 8-битные звуки и очередь тостов. */
-import { S } from './state';
+import { editorState } from './state';
 import type { ToastItem, ToastKind } from './types';
 
 /* ---------- звук ---------- */
@@ -16,7 +16,7 @@ function audioCtor(): AudioCtor | undefined {
 }
 
 export function actx(): AudioContext | null {
-  if (!S.sound) return null;
+  if (!editorState.sound) return null;
   try {
     const Ctor = audioCtor();
     if (!Ctor) return null;

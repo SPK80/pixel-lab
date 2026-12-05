@@ -1,26 +1,26 @@
 /* Пиксельные примитивы: буфер, кисть, симметрия, фигуры, спрей, заливка. */
-import { S } from './state';
+import { editorState } from './state';
 import type { Cell, RGBA, ToolId } from './types';
 
 export const inside = (x: number, y: number): boolean =>
-  x >= 0 && y >= 0 && x < S.w && y < S.h;
+  x >= 0 && y >= 0 && x < editorState.w && y < editorState.h;
 
 export function setRaw(x: number, y: number, c: RGBA): void {
   if (!inside(x, y)) return;
-  const i = (y * S.w + x) * 4;
-  S.px[i] = c[0];
-  S.px[i + 1] = c[1];
-  S.px[i + 2] = c[2];
-  S.px[i + 3] = c[3];
+  const i = (y * editorState.w + x) * 4;
+  editorState.px[i] = c[0];
+  editorState.px[i + 1] = c[1];
+  editorState.px[i + 2] = c[2];
+  editorState.px[i + 3] = c[3];
 }
 
 export function getPx(x: number, y: number): RGBA {
-  const i = (y * S.w + x) * 4;
-  return [S.px[i], S.px[i + 1], S.px[i + 2], S.px[i + 3]];
+  const i = (y * editorState.w + x) * 4;
+  return [editorState.px[i], editorState.px[i + 1], editorState.px[i + 2], editorState.px[i + 3]];
 }
 
 export function brushOffs(): number[] {
-  const n = S.brush;
+  const n = editorState.brush;
   const s = -Math.floor((n - 1) / 2);
   const o: number[] = [];
   for (let i = 0; i < n; i++) o.push(s + i);
@@ -29,9 +29,9 @@ export function brushOffs(): number[] {
 
 export function mirrorPts(x: number, y: number): Cell[] {
   const p: Cell[] = [[x, y]];
-  if (S.mirrorX) p.push([S.w - 1 - x, y]);
-  if (S.mirrorY) p.push([x, S.h - 1 - y]);
-  if (S.mirrorX && S.mirrorY) p.push([S.w - 1 - x, S.h - 1 - y]);
+  if (editorState.mirrorX) p.push([editorState.w - 1 - x, y]);
+  if (editorState.mirrorY) p.push([x, editorState.h - 1 - y]);
+  if (editorState.mirrorX && editorState.mirrorY) p.push([editorState.w - 1 - x, editorState.h - 1 - y]);
   return p;
 }
 
@@ -135,8 +135,8 @@ export function ellipseCells(
 
 export function shapeCells(type: ToolId, s: Cell, e: Cell): Cell[] {
   if (type === 'line') return lineCells(s[0], s[1], e[0], e[1]);
-  if (type === 'rect') return rectCells(s[0], s[1], e[0], e[1], S.shapeFill);
-  return ellipseCells(s[0], s[1], e[0], e[1], S.shapeFill);
+  if (type === 'rect') return rectCells(s[0], s[1], e[0], e[1], editorState.shapeFill);
+  return ellipseCells(s[0], s[1], e[0], e[1], editorState.shapeFill);
 }
 
 export function expandCells(cells: Cell[]): Cell[] {
@@ -148,7 +148,7 @@ export function expandCells(cells: Cell[]): Cell[] {
       for (const dx of o) {
         for (const [mx, my] of mirrorPts(x + dx, y + dy)) {
           if (!inside(mx, my)) continue;
-          const k = my * S.w + mx;
+          const k = my * editorState.w + mx;
           if (seen.has(k)) continue;
           seen.add(k);
           out.push([mx, my]);
@@ -160,8 +160,8 @@ export function expandCells(cells: Cell[]): Cell[] {
 }
 
 export function sprayAt(x: number, y: number, c: RGBA): void {
-  const r = S.brush + 1;
-  const n = S.brush * 4;
+  const r = editorState.brush + 1;
+  const n = editorState.brush * 4;
   for (let i = 0; i < n; i++) {
     const dx = Math.floor(Math.random() * (2 * r + 1)) - r;
     const dy = Math.floor(Math.random() * (2 * r + 1)) - r;
@@ -172,9 +172,9 @@ export function sprayAt(x: number, y: number, c: RGBA): void {
 }
 
 export function fillRegion(sx: number, sy: number, c: RGBA): boolean {
-  const w = S.w;
-  const h = S.h;
-  const px = S.px;
+  const w = editorState.w;
+  const h = editorState.h;
+  const px = editorState.px;
   const si = (sy * w + sx) * 4;
   const tr = px[si];
   const tg = px[si + 1];

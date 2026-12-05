@@ -1,6 +1,6 @@
 /* Корневой компонент: каркас, панели и глобальные подписки. */
 import { useEffect } from 'react';
-import { S } from './core/state';
+import { editorState } from './core/state';
 import { toast } from './core/feedback';
 import { useAutosave } from './hooks/useAutosave';
 import { useHotkeys } from './hooks/useHotkeys';
@@ -31,7 +31,7 @@ export function App({ restored }: AppProps) {
       () => {
         if (restored) {
           toast(
-            S.frames.length > 1
+            editorState.frames.length > 1
               ? 'Рисунок и кадры восстановлены из автосохранения'
               : 'Рисунок восстановлен из автосохранения',
             'info'

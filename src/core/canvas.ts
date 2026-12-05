@@ -1,5 +1,5 @@
 /* Рендер холста, вписывание/масштаб, оверлей (сетка, симметрия, кисть) и превью. */
-import { S, rt } from './state';
+import { editorState, runtimeState } from './state';
 import { pixels as P } from './pixels';
 import { util as U } from './utils';
 import { frames } from './frames';
@@ -34,14 +34,14 @@ export function detach(): void {
 
 export function rebuild(): void {
   if (!refs) return;
-  refs.art.width = S.w;
-  refs.art.height = S.h;
-  S.img = new ImageData(S.px, S.w, S.h);
+  refs.art.width = editorState.w;
+  refs.art.height = editorState.h;
+  editorState.img = new ImageData(editorState.px, editorState.w, editorState.h);
 }
 
 export function render(): void {
-  if (!refs || !artCtx || !S.img) return;
-  artCtx.putImageData(S.img, 0, 0);
+  if (!refs || !artCtx || !editorState.img) return;
+  artCtx.putImageData(editorState.img, 0, 0);
   drawPreview();
   frames.paintActiveThumb();
   queueSave();
@@ -51,25 +51,25 @@ export function computeFit(): void {
   if (!refs) return;
   const aw = Math.max(40, refs.vp.clientWidth - 56);
   const ah = Math.max(40, refs.vp.clientHeight - 56);
-  S.fitCell = Math.max(1, Math.floor(Math.min(aw / S.w, ah / S.h)));
+  editorState.fitCell = Math.max(1, Math.floor(Math.min(aw / editorState.w, ah / editorState.h)));
   applyCell();
 }
 
 export function applyCell(): void {
   if (!refs) return;
-  S.cell = Math.max(1, Math.round(S.fitCell * S.zoom));
-  const cw = S.w * S.cell;
-  const ch = S.h * S.cell;
+  editorState.cell = Math.max(1, Math.round(editorState.fitCell * editorState.zoom));
+  const cw = editorState.w * editorState.cell;
+  const ch = editorState.h * editorState.cell;
 
-  refs.wrap.style.setProperty('--cell', S.cell + 'px');
+  refs.wrap.style.setProperty('--cell', editorState.cell + 'px');
   refs.wrap.style.width = cw + 'px';
   refs.wrap.style.height = ch + 'px';
   refs.art.style.width = cw + 'px';
   refs.art.style.height = ch + 'px';
 
-  rt.ovDpr = Math.min(window.devicePixelRatio || 1, 2, 4096 / cw, 4096 / ch);
-  refs.ov.width = Math.max(1, Math.round(cw * rt.ovDpr));
-  refs.ov.height = Math.max(1, Math.round(ch * rt.ovDpr));
+  runtimeState.ovDpr = Math.min(window.devicePixelRatio || 1, 2, 4096 / cw, 4096 / ch);
+  refs.ov.width = Math.max(1, Math.round(cw * runtimeState.ovDpr));
+  refs.ov.height = Math.max(1, Math.round(ch * runtimeState.ovDpr));
   refs.ov.style.width = cw + 'px';
   refs.ov.style.height = ch + 'px';
 
@@ -79,7 +79,7 @@ export function applyCell(): void {
 export function setZoom(z: number, cx?: number, cy?: number): void {
   z = U.clamp(z, 0.25, 4);
   if (!refs) {
-    S.zoom = z;
+    editorState.zoom = z;
     notifyUI();
     return;
   }
@@ -89,7 +89,7 @@ export function setZoom(z: number, cx?: number, cy?: number): void {
   const fx = (refs.vp.scrollLeft + ax) / Math.max(1, refs.vp.scrollWidth);
   const fy = (refs.vp.scrollTop + ay) / Math.max(1, refs.vp.scrollHeight);
 
-  S.zoom = z;
+  editorState.zoom = z;
   applyCell();
   refs.vp.scrollLeft = fx * refs.vp.scrollWidth - ax;
   refs.vp.scrollTop = fy * refs.vp.scrollHeight - ay;
@@ -101,26 +101,26 @@ export function setZoom(z: number, cx?: number, cy?: number): void {
 export function drawOverlay(): void {
   if (!refs || !ovCtx) return;
   const c = ovCtx;
-  const W = S.w * S.cell;
-  const H = S.h * S.cell;
+  const W = editorState.w * editorState.cell;
+  const H = editorState.h * editorState.cell;
 
-  c.setTransform(rt.ovDpr, 0, 0, rt.ovDpr, 0, 0);
+  c.setTransform(runtimeState.ovDpr, 0, 0, runtimeState.ovDpr, 0, 0);
   c.clearRect(0, 0, W, H);
   frames.drawOnion(c, W, H);
 
-  if (S.grid && S.cell >= 4) {
+  if (editorState.grid && editorState.cell >= 4) {
     c.lineWidth = 1;
     c.strokeStyle = 'rgba(148,176,194,.11)';
     c.beginPath();
-    for (let x = 1; x < S.w; x++) {
+    for (let x = 1; x < editorState.w; x++) {
       if (x % 8 === 0) continue;
-      const p = x * S.cell + 0.5;
+      const p = x * editorState.cell + 0.5;
       c.moveTo(p, 0);
       c.lineTo(p, H);
     }
-    for (let y = 1; y < S.h; y++) {
+    for (let y = 1; y < editorState.h; y++) {
       if (y % 8 === 0) continue;
-      const p = y * S.cell + 0.5;
+      const p = y * editorState.cell + 0.5;
       c.moveTo(0, p);
       c.lineTo(W, p);
     }
@@ -128,13 +128,13 @@ export function drawOverlay(): void {
 
     c.strokeStyle = 'rgba(148,176,194,.24)';
     c.beginPath();
-    for (let x = 8; x < S.w; x += 8) {
-      const p = x * S.cell + 0.5;
+    for (let x = 8; x < editorState.w; x += 8) {
+      const p = x * editorState.cell + 0.5;
       c.moveTo(p, 0);
       c.lineTo(p, H);
     }
-    for (let y = 8; y < S.h; y += 8) {
-      const p = y * S.cell + 0.5;
+    for (let y = 8; y < editorState.h; y += 8) {
+      const p = y * editorState.cell + 0.5;
       c.moveTo(0, p);
       c.lineTo(W, p);
     }
@@ -143,7 +143,7 @@ export function drawOverlay(): void {
 
   c.setLineDash([5, 4]);
   c.lineWidth = 1;
-  if (S.mirrorX) {
+  if (editorState.mirrorX) {
     c.strokeStyle = 'rgba(255,77,157,.75)';
     c.beginPath();
     const p = Math.round(W / 2) + 0.5;
@@ -151,7 +151,7 @@ export function drawOverlay(): void {
     c.lineTo(p, H);
     c.stroke();
   }
-  if (S.mirrorY) {
+  if (editorState.mirrorY) {
     c.strokeStyle = 'rgba(82,229,255,.75)';
     c.beginPath();
     const p = Math.round(H / 2) + 0.5;
@@ -161,42 +161,42 @@ export function drawOverlay(): void {
   }
   c.setLineDash([]);
 
-  if (rt.drag && rt.drag.mode === 'shape') {
-    const cells = P.expandCells(P.shapeCells(S.tool, rt.drag.start, rt.drag.end));
-    const col = rt.drag.button === 2 ? S.secondary : S.primary;
+  if (runtimeState.drag && runtimeState.drag.mode === 'shape') {
+    const cells = P.expandCells(P.shapeCells(editorState.tool, runtimeState.drag.start, runtimeState.drag.end));
+    const col = runtimeState.drag.button === 2 ? editorState.secondary : editorState.primary;
     c.globalAlpha = 0.55;
     c.fillStyle = col;
-    for (const [x, y] of cells) c.fillRect(x * S.cell, y * S.cell, S.cell, S.cell);
+    for (const [x, y] of cells) c.fillRect(x * editorState.cell, y * editorState.cell, editorState.cell, editorState.cell);
     c.globalAlpha = 1;
     return;
   }
 
-  if (rt.hover && !rt.spaceHeld && (!rt.drag || rt.drag.mode === 'draw')) {
-    const [hx, hy] = rt.hover;
+  if (runtimeState.hover && !runtimeState.spaceHeld && (!runtimeState.drag || runtimeState.drag.mode === 'draw')) {
+    const [hx, hy] = runtimeState.hover;
     let x0 = hx;
     let y0 = hy;
     let n = 1;
-    if (S.tool === 'pencil' || S.tool === 'eraser') {
+    if (editorState.tool === 'pencil' || editorState.tool === 'eraser') {
       const o = P.brushOffs();
       x0 = hx + o[0];
       y0 = hy + o[0];
-      n = S.brush;
-    } else if (S.tool === 'spray') {
-      const r = S.brush + 1;
+      n = editorState.brush;
+    } else if (editorState.tool === 'spray') {
+      const r = editorState.brush + 1;
       x0 = hx - r;
       y0 = hy - r;
       n = 2 * r + 1;
     }
 
-    const rx = x0 * S.cell + 0.5;
-    const ry = y0 * S.cell + 0.5;
-    const rw = n * S.cell - 1;
-    const rh = n * S.cell - 1;
+    const rx = x0 * editorState.cell + 0.5;
+    const ry = y0 * editorState.cell + 0.5;
+    const rw = n * editorState.cell - 1;
+    const rh = n * editorState.cell - 1;
 
-    if (S.tool === 'eraser') {
+    if (editorState.tool === 'eraser') {
       c.fillStyle = 'rgba(255,90,110,.16)';
       c.strokeStyle = 'rgba(255,90,110,.9)';
-    } else if (S.tool === 'picker') {
+    } else if (editorState.tool === 'picker') {
       c.fillStyle = 'rgba(255,205,117,.15)';
       c.strokeStyle = 'rgba(255,205,117,.95)';
     } else {
@@ -211,10 +211,10 @@ export function drawOverlay(): void {
 
 export function drawPreview(): void {
   if (!refs || !pvCtx) return;
-  const f = Math.max(1, Math.floor(96 / Math.max(S.w, S.h)));
+  const f = Math.max(1, Math.floor(96 / Math.max(editorState.w, editorState.h)));
   pvCtx.imageSmoothingEnabled = false;
   pvCtx.clearRect(0, 0, 96, 96);
-  pvCtx.drawImage(refs.art, (96 - S.w * f) / 2, (96 - S.h * f) / 2, S.w * f, S.h * f);
+  pvCtx.drawImage(refs.art, (96 - editorState.w * f) / 2, (96 - editorState.h * f) / 2, editorState.w * f, editorState.h * f);
 }
 
 export const canvas = {

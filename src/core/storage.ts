@@ -1,6 +1,6 @@
 /* Автосохранение в localStorage и восстановление состояния (кадры + настройки). */
 import { config } from './config';
-import { S, rt } from './state';
+import { editorState, runtimeState } from './state';
 import { util } from './utils';
 import { notifyUI } from './ui-signal';
 import type { Frame, SaveStatus } from './types';
@@ -33,7 +33,7 @@ interface SnapshotData {
 }
 
 function frameList(): Frame[] {
-  return S.frames && S.frames.length ? S.frames : [S.px];
+  return editorState.frames && editorState.frames.length ? editorState.frames : [editorState.px];
 }
 
 function doSave(): void {
@@ -42,25 +42,25 @@ function doSave(): void {
       KEY,
       JSON.stringify({
         v: V,
-        w: S.w,
-        h: S.h,
+        w: editorState.w,
+        h: editorState.h,
         frames: frameList().map((f) => util.b64(f)),
-        frameIndex: S.frameIndex,
-        fps: S.fps,
-        onion: S.onion,
-        tool: S.tool,
-        primary: S.primary,
-        secondary: S.secondary,
-        brush: S.brush,
-        grid: S.grid,
-        checker: S.checker,
-        mirrorX: S.mirrorX,
-        mirrorY: S.mirrorY,
-        shapeFill: S.shapeFill,
-        sound: S.sound,
-        scale: S.scale,
-        palette: S.palette,
-        recent: S.recent
+        frameIndex: editorState.frameIndex,
+        fps: editorState.fps,
+        onion: editorState.onion,
+        tool: editorState.tool,
+        primary: editorState.primary,
+        secondary: editorState.secondary,
+        brush: editorState.brush,
+        grid: editorState.grid,
+        checker: editorState.checker,
+        mirrorX: editorState.mirrorX,
+        mirrorY: editorState.mirrorY,
+        shapeFill: editorState.shapeFill,
+        sound: editorState.sound,
+        scale: editorState.scale,
+        palette: editorState.palette,
+        recent: editorState.recent
       })
     );
     storage.status = 'saved';
@@ -72,8 +72,8 @@ function doSave(): void {
 }
 
 export function queueSave(): void {
-  clearTimeout(rt.saveTimer);
-  rt.saveTimer = window.setTimeout(doSave, 500);
+  clearTimeout(runtimeState.saveTimer);
+  runtimeState.saveTimer = window.setTimeout(doSave, 500);
   if (storage.status === 'saved' || storage.status === 'idle') {
     storage.status = 'saving';
     notifyUI();
@@ -118,31 +118,31 @@ export function loadState(): boolean {
       frames = [px];
     }
 
-    S.w = w;
-    S.h = h;
-    S.frames = frames;
-    S.frameIndex = index;
-    S.px = frames[index];
-    S.fps = util.clamp(Math.round(d.fps ?? 8) || 8, 1, 24);
-    S.onion = !!d.onion;
+    editorState.w = w;
+    editorState.h = h;
+    editorState.frames = frames;
+    editorState.frameIndex = index;
+    editorState.px = frames[index];
+    editorState.fps = util.clamp(Math.round(d.fps ?? 8) || 8, 1, 24);
+    editorState.onion = !!d.onion;
     if (d.palette && config.PALETTES[d.palette as keyof typeof config.PALETTES]) {
-      S.palette = d.palette as typeof S.palette;
+      editorState.palette = d.palette as typeof editorState.palette;
     }
-    if (typeof d.primary === 'string' && /^#[0-9a-f]{6}$/.test(d.primary)) S.primary = d.primary;
-    if (typeof d.secondary === 'string' && /^#[0-9a-f]{6}$/.test(d.secondary)) S.secondary = d.secondary;
+    if (typeof d.primary === 'string' && /^#[0-9a-f]{6}$/.test(d.primary)) editorState.primary = d.primary;
+    if (typeof d.secondary === 'string' && /^#[0-9a-f]{6}$/.test(d.secondary)) editorState.secondary = d.secondary;
     if (typeof d.tool === 'string' && config.TOOLS.some((t) => t.id === d.tool)) {
-      S.tool = d.tool as typeof S.tool;
+      editorState.tool = d.tool as typeof editorState.tool;
     }
-    S.brush = util.clamp(d.brush || 1, 1, 4);
-    S.grid = d.grid !== false;
-    S.checker = d.checker !== false;
-    S.mirrorX = !!d.mirrorX;
-    S.mirrorY = !!d.mirrorY;
-    S.shapeFill = !!d.shapeFill;
-    S.sound = d.sound !== false;
-    S.scale = [1, 4, 8, 16].includes(d.scale as number) ? (d.scale as number) : 8;
+    editorState.brush = util.clamp(d.brush || 1, 1, 4);
+    editorState.grid = d.grid !== false;
+    editorState.checker = d.checker !== false;
+    editorState.mirrorX = !!d.mirrorX;
+    editorState.mirrorY = !!d.mirrorY;
+    editorState.shapeFill = !!d.shapeFill;
+    editorState.sound = d.sound !== false;
+    editorState.scale = [1, 4, 8, 16].includes(d.scale as number) ? (d.scale as number) : 8;
     if (Array.isArray(d.recent)) {
-      S.recent = d.recent
+      editorState.recent = d.recent
         .filter((c): c is string => typeof c === 'string' && /^#[0-9a-f]{6}$/.test(c))
         .slice(0, 10);
     }

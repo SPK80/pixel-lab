@@ -1,6 +1,6 @@
 /* Глобальные горячие клавиши (физические клавиши, не зависят от раскладки). */
 import { useEffect } from 'react';
-import { S, rt } from '../core/state';
+import { editorState, runtimeState } from '../core/state';
 import { config } from '../core/config';
 import { canvas } from '../core/canvas';
 import { audio } from '../core/feedback';
@@ -39,12 +39,12 @@ export function useHotkeys(): void {
         return;
       }
 
-      if (rt.drag) return;
+      if (runtimeState.drag) return;
 
       if (e.code === 'Space') {
         e.preventDefault();
-        if (!rt.spaceHeld) {
-          rt.spaceHeld = true;
+        if (!runtimeState.spaceHeld) {
+          runtimeState.spaceHeld = true;
           canvas.drawOverlay();
           editorActions.sync();
         }
@@ -88,11 +88,11 @@ export function useHotkeys(): void {
           editorActions.toggle('mirrorX');
           break;
         case 'BracketLeft':
-          editorActions.setBrush(util.clamp(S.brush - 1, 1, 4));
+          editorActions.setBrush(util.clamp(editorState.brush - 1, 1, 4));
           audio.toggle();
           break;
         case 'BracketRight':
-          editorActions.setBrush(util.clamp(S.brush + 1, 1, 4));
+          editorActions.setBrush(util.clamp(editorState.brush + 1, 1, 4));
           audio.toggle();
           break;
         case 'Delete':
@@ -100,11 +100,11 @@ export function useHotkeys(): void {
           break;
         case 'Equal':
         case 'NumpadAdd':
-          canvas.setZoom(S.zoom * 1.25);
+          canvas.setZoom(editorState.zoom * 1.25);
           break;
         case 'Minus':
         case 'NumpadSubtract':
-          canvas.setZoom(S.zoom / 1.25);
+          canvas.setZoom(editorState.zoom / 1.25);
           break;
         case 'Digit0':
         case 'Numpad0':
@@ -114,16 +114,16 @@ export function useHotkeys(): void {
     };
 
     const onKeyUp = (e: KeyboardEvent): void => {
-      if (e.code === 'Space' && rt.spaceHeld) {
-        rt.spaceHeld = false;
+      if (e.code === 'Space' && runtimeState.spaceHeld) {
+        runtimeState.spaceHeld = false;
         canvas.drawOverlay();
         editorActions.sync();
       }
     };
 
     const onBlur = (): void => {
-      if (rt.spaceHeld) {
-        rt.spaceHeld = false;
+      if (runtimeState.spaceHeld) {
+        runtimeState.spaceHeld = false;
         canvas.drawOverlay();
         editorActions.sync();
       }

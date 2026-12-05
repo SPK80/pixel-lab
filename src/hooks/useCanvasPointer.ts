@@ -1,7 +1,7 @@
 /* Указатель: рисование, фигуры, пипетка, панорамирование, зум колесом. */
 import { useEffect } from 'react';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
-import { S, rt } from '../core/state';
+import { editorState, runtimeState } from '../core/state';
 import { pixels as P } from '../core/pixels';
 import { canvas } from '../core/canvas';
 import { history } from '../core/history';
@@ -14,8 +14,8 @@ import { editorActions } from '../store/editor';
 import type { Cell, RGBA } from '../core/types';
 
 function resolveColor(button: number): RGBA {
-  if (S.tool === 'eraser') return [0, 0, 0, 0];
-  return U.hexRgba(button === 2 ? S.secondary : S.primary);
+  if (editorState.tool === 'eraser') return [0, 0, 0, 0];
+  return U.hexRgba(button === 2 ? editorState.secondary : editorState.primary);
 }
 
 export function useCanvasPointer(
@@ -26,16 +26,16 @@ export function useCanvasPointer(
     const r = ovRef.current?.getBoundingClientRect();
     if (!r) return [0, 0];
     return [
-      Math.floor((e.clientX - r.left) / S.cell),
-      Math.floor((e.clientY - r.top) / S.cell)
+      Math.floor((e.clientX - r.left) / editorState.cell),
+      Math.floor((e.clientY - r.top) / editorState.cell)
     ];
   }
 
   function updCoords(c: Cell | null): void {
-    const prev = rt.coords;
+    const prev = runtimeState.coords;
     if (c && prev && prev[0] === c[0] && prev[1] === c[1]) return;
     if (!c && !prev) return;
-    rt.coords = c;
+    runtimeState.coords = c;
     editorActions.sync();
   }
 
@@ -63,8 +63,8 @@ export function useCanvasPointer(
     const onContextMenu = (e: Event): void => e.preventDefault();
     const onWheel = (e: WheelEvent): void => {
       e.preventDefault();
-      if (rt.drag) return;
-      canvas.setZoom(S.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY);
+      if (runtimeState.drag) return;
+      canvas.setZoom(editorState.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY);
     };
 
     vp.addEventListener('contextmenu', onContextMenu);
@@ -76,13 +76,13 @@ export function useCanvasPointer(
   }, [vpRef]);
 
   function onPointerDown(e: ReactPointerEvent<HTMLCanvasElement>): void {
-    if (rt.drag) return;
+    if (runtimeState.drag) return;
     frames.pause();
     A.actx();
 
-    if (e.button === 1 || rt.spaceHeld) {
+    if (e.button === 1 || runtimeState.spaceHeld) {
       e.preventDefault();
-      rt.drag = {
+      runtimeState.drag = {
         mode: 'pan',
         pid: e.pointerId,
         sx: e.clientX,
@@ -101,24 +101,24 @@ export function useCanvasPointer(
     e.currentTarget.setPointerCapture(e.pointerId);
 
     const cell = evCell(e);
-    rt.hover = cell;
+    runtimeState.hover = cell;
     updCoords(cell);
 
-    if (e.altKey || S.tool === 'picker') {
+    if (e.altKey || editorState.tool === 'picker') {
       pickAt(cell, e.button);
-      rt.drag = { mode: 'pick', pid: e.pointerId };
+      runtimeState.drag = { mode: 'pick', pid: e.pointerId };
       canvas.drawOverlay();
       return;
     }
 
-    if (S.tool === 'fill') {
-      Act.fill(cell[0], cell[1], e.button === 2 ? S.secondary : S.primary);
-      rt.drag = { mode: 'pick', pid: e.pointerId };
+    if (editorState.tool === 'fill') {
+      Act.fill(cell[0], cell[1], e.button === 2 ? editorState.secondary : editorState.primary);
+      runtimeState.drag = { mode: 'pick', pid: e.pointerId };
       return;
     }
 
-    if (S.tool === 'line' || S.tool === 'rect' || S.tool === 'ellipse') {
-      rt.drag = {
+    if (editorState.tool === 'line' || editorState.tool === 'rect' || editorState.tool === 'ellipse') {
+      runtimeState.drag = {
         mode: 'shape',
         pid: e.pointerId,
         start: cell,
@@ -131,16 +131,16 @@ export function useCanvasPointer(
     }
 
     history.push();
-    rt.drag = {
+    runtimeState.drag = {
       mode: 'draw',
       pid: e.pointerId,
       last: cell,
       color: resolveColor(e.button)
     };
-    if (S.tool === 'spray') P.sprayAt(cell[0], cell[1], rt.drag.color);
-    else P.plotBrush(cell[0], cell[1], rt.drag.color);
-    if (S.tool !== 'eraser') {
-      Col.recentPush(e.button === 2 ? S.secondary : S.primary);
+    if (editorState.tool === 'spray') P.sprayAt(cell[0], cell[1], runtimeState.drag.color);
+    else P.plotBrush(cell[0], cell[1], runtimeState.drag.color);
+    if (editorState.tool !== 'eraser') {
+      Col.recentPush(e.button === 2 ? editorState.secondary : editorState.primary);
     }
     canvas.render();
     canvas.drawOverlay();
@@ -149,53 +149,53 @@ export function useCanvasPointer(
 
   function onPointerMove(e: ReactPointerEvent<HTMLCanvasElement>): void {
     const cell = evCell(e);
-    rt.hover = cell;
+    runtimeState.hover = cell;
     updCoords(cell);
-    if (!rt.drag) {
+    if (!runtimeState.drag) {
       canvas.drawOverlay();
       return;
     }
-    if (e.pointerId !== rt.drag.pid) return;
+    if (e.pointerId !== runtimeState.drag.pid) return;
 
-    if (rt.drag.mode === 'pan') {
+    if (runtimeState.drag.mode === 'pan') {
       const vp = vpRef.current;
       if (vp) {
-        vp.scrollLeft = rt.drag.sl - (e.clientX - rt.drag.sx);
-        vp.scrollTop = rt.drag.st - (e.clientY - rt.drag.sy);
+        vp.scrollLeft = runtimeState.drag.sl - (e.clientX - runtimeState.drag.sx);
+        vp.scrollTop = runtimeState.drag.st - (e.clientY - runtimeState.drag.sy);
       }
       return;
     }
 
-    if (rt.drag.mode === 'draw') {
-      if (S.tool === 'spray') {
-        P.sprayAt(cell[0], cell[1], rt.drag.color);
+    if (runtimeState.drag.mode === 'draw') {
+      if (editorState.tool === 'spray') {
+        P.sprayAt(cell[0], cell[1], runtimeState.drag.color);
       } else {
         for (const [x, y] of P.lineCells(
-          rt.drag.last[0],
-          rt.drag.last[1],
+          runtimeState.drag.last[0],
+          runtimeState.drag.last[1],
           cell[0],
           cell[1]
         )) {
-          P.plotBrush(x, y, rt.drag.color);
+          P.plotBrush(x, y, runtimeState.drag.color);
         }
       }
-      rt.drag.last = cell;
+      runtimeState.drag.last = cell;
       canvas.render();
-    } else if (rt.drag.mode === 'shape') {
-      rt.drag.end = cell;
+    } else if (runtimeState.drag.mode === 'shape') {
+      runtimeState.drag.end = cell;
     }
     canvas.drawOverlay();
   }
 
   function endPointer(e: ReactPointerEvent<HTMLCanvasElement>): void {
-    if (!rt.drag || e.pointerId !== rt.drag.pid) return;
+    if (!runtimeState.drag || e.pointerId !== runtimeState.drag.pid) return;
 
-    if (rt.drag.mode === 'shape') {
+    if (runtimeState.drag.mode === 'shape') {
       history.push();
-      const hex = rt.drag.button === 2 ? S.secondary : S.primary;
+      const hex = runtimeState.drag.button === 2 ? editorState.secondary : editorState.primary;
       const col = U.hexRgba(hex);
       for (const [x, y] of P.expandCells(
-        P.shapeCells(S.tool, rt.drag.start, rt.drag.end)
+        P.shapeCells(editorState.tool, runtimeState.drag.start, runtimeState.drag.end)
       )) {
         P.setRaw(x, y, col);
       }
@@ -204,22 +204,22 @@ export function useCanvasPointer(
       A.blip(660, 0.05, 'square', 0.6);
     }
 
-    rt.drag = null;
+    runtimeState.drag = null;
     canvas.drawOverlay();
     editorActions.sync();
   }
 
   function onPointerCancel(e: ReactPointerEvent<HTMLCanvasElement>): void {
-    if (rt.drag && e.pointerId === rt.drag.pid) {
-      rt.drag = null;
+    if (runtimeState.drag && e.pointerId === runtimeState.drag.pid) {
+      runtimeState.drag = null;
       canvas.drawOverlay();
       editorActions.sync();
     }
   }
 
   function onPointerLeave(): void {
-    if (!rt.drag) {
-      rt.hover = null;
+    if (!runtimeState.drag) {
+      runtimeState.hover = null;
       updCoords(null);
       canvas.drawOverlay();
     }

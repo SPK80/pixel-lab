@@ -8,7 +8,7 @@ import type {
   ToolId
 } from './types';
 
-export const S = {
+export const editorState = {
   w: 32,
   h: 32,
   px: new Uint8ClampedArray(32 * 32 * 4) as Frame,
@@ -39,7 +39,7 @@ export const S = {
   cell: 12
 };
 
-export const rt = {
+export const runtimeState = {
   undoStack: [] as Snapshot[],
   redoStack: [] as Snapshot[],
   drag: null as DragState | null,

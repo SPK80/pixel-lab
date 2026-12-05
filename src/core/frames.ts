@@ -1,5 +1,5 @@
 /* Кадры и анимация: таймлайн, переключение, воспроизведение и призрачный кадр. */
-import { S, rt } from './state';
+import { editorState, runtimeState } from './state';
 import { canvas as C } from './canvas';
 import { history as H } from './history';
 import { util as U } from './utils';
@@ -15,37 +15,37 @@ let onionCanvas: HTMLCanvasElement | null = null;
 let onionCtx: CanvasRenderingContext2D | null = null;
 
 function blank(): Frame {
-  return new Uint8ClampedArray(S.w * S.h * 4);
+  return new Uint8ClampedArray(editorState.w * editorState.h * 4);
 }
 
 function ensure(): void {
-  const size = S.w * S.h * 4;
-  let list = Array.isArray(S.frames)
-    ? S.frames.filter((f) => f && f.length === size)
+  const size = editorState.w * editorState.h * 4;
+  let list = Array.isArray(editorState.frames)
+    ? editorState.frames.filter((f) => f && f.length === size)
     : [];
   if (!list.length) {
-    list = [S.px && S.px.length === size ? S.px : new Uint8ClampedArray(size)];
+    list = [editorState.px && editorState.px.length === size ? editorState.px : new Uint8ClampedArray(size)];
   }
   if (list.length > MAX) list = list.slice(0, MAX);
-  S.frames = list;
-  S.frameIndex = U.clamp(S.frameIndex | 0, 0, list.length - 1);
-  S.px = S.frames[S.frameIndex];
-  S.fps = U.clamp(Math.round(S.fps) || 8, 1, 24);
-  S.onion = !!S.onion;
+  editorState.frames = list;
+  editorState.frameIndex = U.clamp(editorState.frameIndex | 0, 0, list.length - 1);
+  editorState.px = editorState.frames[editorState.frameIndex];
+  editorState.fps = U.clamp(Math.round(editorState.fps) || 8, 1, 24);
+  editorState.onion = !!editorState.onion;
 }
 
 function paintThumb(i: number): void {
   const cv = thumbs.get(i);
   if (!cv) return;
-  if (cv.width !== S.w || cv.height !== S.h) {
-    cv.width = S.w;
-    cv.height = S.h;
+  if (cv.width !== editorState.w || cv.height !== editorState.h) {
+    cv.width = editorState.w;
+    cv.height = editorState.h;
   }
-  const px = S.frames[i];
-  if (!px || px.length !== S.w * S.h * 4) return;
+  const px = editorState.frames[i];
+  if (!px || px.length !== editorState.w * editorState.h * 4) return;
   const ctx = cv.getContext('2d');
   if (!ctx) return;
-  ctx.putImageData(new ImageData(px, S.w, S.h), 0, 0);
+  ctx.putImageData(new ImageData(px, editorState.w, editorState.h), 0, 0);
 }
 
 export function registerThumb(i: number, cv: HTMLCanvasElement): void {
@@ -58,16 +58,16 @@ export function unregisterThumb(i: number, cv: HTMLCanvasElement): void {
 }
 
 export function paintAll(): void {
-  for (let i = 0; i < S.frames.length; i++) paintThumb(i);
+  for (let i = 0; i < editorState.frames.length; i++) paintThumb(i);
 }
 
 export function paintActiveThumb(): void {
-  paintThumb(S.frameIndex);
+  paintThumb(editorState.frameIndex);
 }
 
 function show(i: number): void {
-  S.frameIndex = i;
-  S.px = S.frames[i];
+  editorState.frameIndex = i;
+  editorState.px = editorState.frames[i];
   C.rebuild();
   C.render();
   notifyUI();
@@ -76,8 +76,8 @@ function show(i: number): void {
 export function select(i: number, sound = false): void {
   pause();
   ensure();
-  i = U.clamp(i | 0, 0, S.frames.length - 1);
-  if (i === S.frameIndex) {
+  i = U.clamp(i | 0, 0, editorState.frames.length - 1);
+  if (i === editorState.frameIndex) {
     notifyUI();
     return;
   }
@@ -86,22 +86,22 @@ export function select(i: number, sound = false): void {
 }
 
 export function step(d: number): void {
-  select((S.frameIndex + d + S.frames.length) % S.frames.length, true);
+  select((editorState.frameIndex + d + editorState.frames.length) % editorState.frames.length, true);
 }
 
 export function add(copy: boolean): void {
   pause();
   ensure();
-  if (S.frames.length >= MAX) {
+  if (editorState.frames.length >= MAX) {
     toast('Максимум ' + MAX + ' кадров', 'warn');
     A.err();
     return;
   }
   H.push();
-  const src = copy ? S.frames[S.frameIndex].slice() : blank();
-  S.frames.splice(S.frameIndex + 1, 0, src);
-  S.frameIndex++;
-  S.px = src;
+  const src = copy ? editorState.frames[editorState.frameIndex].slice() : blank();
+  editorState.frames.splice(editorState.frameIndex + 1, 0, src);
+  editorState.frameIndex++;
+  editorState.px = src;
   C.rebuild();
   C.render();
   paintAll();
@@ -113,15 +113,15 @@ export function add(copy: boolean): void {
 export function remove(): void {
   pause();
   ensure();
-  if (S.frames.length <= 1) {
+  if (editorState.frames.length <= 1) {
     toast('Нельзя удалить единственный кадр', 'warn');
     A.err();
     return;
   }
   H.push();
-  S.frames.splice(S.frameIndex, 1);
-  S.frameIndex = Math.min(S.frameIndex, S.frames.length - 1);
-  S.px = S.frames[S.frameIndex];
+  editorState.frames.splice(editorState.frameIndex, 1);
+  editorState.frameIndex = Math.min(editorState.frameIndex, editorState.frames.length - 1);
+  editorState.px = editorState.frames[editorState.frameIndex];
   C.rebuild();
   C.render();
   paintAll();
@@ -131,22 +131,22 @@ export function remove(): void {
 }
 
 function startTimer(): void {
-  clearInterval(rt.playTimer);
-  rt.playTimer = window.setInterval(() => {
-    if (!rt.playing) return;
-    show((S.frameIndex + 1) % S.frames.length);
-  }, 1000 / S.fps);
+  clearInterval(runtimeState.playTimer);
+  runtimeState.playTimer = window.setInterval(() => {
+    if (!runtimeState.playing) return;
+    show((editorState.frameIndex + 1) % editorState.frames.length);
+  }, 1000 / editorState.fps);
 }
 
 export function play(): void {
-  if (rt.playing) return;
+  if (runtimeState.playing) return;
   ensure();
-  if (S.frames.length < 2) {
+  if (editorState.frames.length < 2) {
     toast('Для анимации нужно минимум 2 кадра', 'info');
     A.err();
     return;
   }
-  rt.playing = true;
+  runtimeState.playing = true;
   startTimer();
   C.drawOverlay();
   A.blip(660, 0.06, 'square', 0.7);
@@ -154,34 +154,34 @@ export function play(): void {
 }
 
 export function pause(): void {
-  if (!rt.playing) return;
-  rt.playing = false;
-  clearInterval(rt.playTimer);
-  rt.playTimer = 0;
+  if (!runtimeState.playing) return;
+  runtimeState.playing = false;
+  clearInterval(runtimeState.playTimer);
+  runtimeState.playTimer = 0;
   C.drawOverlay();
   notifyUI();
 }
 
 export function toggle(): void {
-  rt.playing ? pause() : play();
+  runtimeState.playing ? pause() : play();
 }
 
 export function setFps(fps: number): void {
-  S.fps = U.clamp(Math.round(fps) || 8, 1, 24);
-  if (rt.playing) startTimer();
+  editorState.fps = U.clamp(Math.round(fps) || 8, 1, 24);
+  if (runtimeState.playing) startTimer();
   notifyUI();
 }
 
 export function resizeAll(nw: number, nh: number): void {
   ensure();
-  if (nw === S.w && nh === S.h) return;
+  if (nw === editorState.w && nh === editorState.h) return;
 
-  const ow = S.w;
-  const oh = S.h;
+  const ow = editorState.w;
+  const oh = editorState.h;
   const ox = Math.floor((nw - ow) / 2);
   const oy = Math.floor((nh - oh) / 2);
 
-  S.frames = S.frames.map((src) => {
+  editorState.frames = editorState.frames.map((src) => {
     const np = new Uint8ClampedArray(nw * nh * 4);
     for (let y = 0; y < oh; y++) {
       const ty = y + oy;
@@ -200,16 +200,16 @@ export function resizeAll(nw: number, nh: number): void {
     return np;
   });
 
-  S.w = nw;
-  S.h = nh;
-  S.px = S.frames[S.frameIndex];
+  editorState.w = nw;
+  editorState.h = nh;
+  editorState.px = editorState.frames[editorState.frameIndex];
   notifyUI();
 }
 
 export function drawOnion(c: CanvasRenderingContext2D, W: number, H: number): void {
-  if (!S.onion || rt.playing || S.frames.length < 2) return;
-  const n = S.frames.length;
-  const prev = S.frames[(S.frameIndex - 1 + n) % n];
+  if (!editorState.onion || runtimeState.playing || editorState.frames.length < 2) return;
+  const n = editorState.frames.length;
+  const prev = editorState.frames[(editorState.frameIndex - 1 + n) % n];
   if (!prev) return;
 
   if (!onionCanvas) {
@@ -217,13 +217,13 @@ export function drawOnion(c: CanvasRenderingContext2D, W: number, H: number): vo
     onionCtx = onionCanvas.getContext('2d');
   }
   if (!onionCtx) return;
-  if (onionCanvas.width !== S.w || onionCanvas.height !== S.h) {
-    onionCanvas.width = S.w;
-    onionCanvas.height = S.h;
+  if (onionCanvas.width !== editorState.w || onionCanvas.height !== editorState.h) {
+    onionCanvas.width = editorState.w;
+    onionCanvas.height = editorState.h;
   }
 
-  onionCtx.clearRect(0, 0, S.w, S.h);
-  onionCtx.putImageData(new ImageData(prev, S.w, S.h), 0, 0);
+  onionCtx.clearRect(0, 0, editorState.w, editorState.h);
+  onionCtx.putImageData(new ImageData(prev, editorState.w, editorState.h), 0, 0);
 
   c.save();
   c.globalAlpha = 0.32;

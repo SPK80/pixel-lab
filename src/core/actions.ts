@@ -1,5 +1,5 @@
 /* Команды холста: заливка, очистка, случайный спрайт, экспорт PNG. */
-import { S, rt } from './state';
+import { editorState, runtimeState } from './state';
 import { pixels as P } from './pixels';
 import { canvas as C } from './canvas';
 import { history as H } from './history';
@@ -31,17 +31,17 @@ export function fill(x: number, y: number, hex: string): void {
 }
 
 export function clear(): void {
-  if (rt.drag) return;
+  if (runtimeState.drag) return;
   frames.pause();
-  if (!S.px.some((v) => v !== 0)) {
+  if (!editorState.px.some((v) => v !== 0)) {
     toast('Кадр уже пуст', 'info');
     return;
   }
   H.push();
-  S.px.fill(0);
+  editorState.px.fill(0);
   C.render();
   C.drawOverlay();
-  const many = S.frames && S.frames.length > 1;
+  const many = editorState.frames && editorState.frames.length > 1;
   toast(
     (many ? 'Кадр очищен' : 'Холст очищен') + ' · Ctrl+Z — вернуть',
     'warn'
@@ -50,7 +50,7 @@ export function clear(): void {
 }
 
 function genSprite(): number {
-  const cols = config.PALETTES[S.palette].colors.filter((c) => {
+  const cols = config.PALETTES[editorState.palette].colors.filter((c) => {
     const [r, g, b] = U.hexRgb(c);
     const mx = Math.max(r, g, b);
     const mn = Math.min(r, g, b);
@@ -66,9 +66,9 @@ function genSprite(): number {
   const white = U.hexRgba('#f4f4f4');
   const pupil = U.hexRgba('#1a1c2c');
 
-  const w = S.w;
-  const h = S.h;
-  S.px.fill(0);
+  const w = editorState.w;
+  const h = editorState.h;
+  editorState.px.fill(0);
 
   const mx = Math.max(1, Math.round(w * 0.16));
   const my = Math.max(1, Math.round(h * 0.16));
@@ -94,20 +94,20 @@ function genSprite(): number {
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4;
-      if (S.px[i + 3] > 0 && y >= my + ih * 0.62 && Math.random() < 0.6) {
-        S.px[i] = shade[0];
-        S.px[i + 1] = shade[1];
-        S.px[i + 2] = shade[2];
+      if (editorState.px[i + 3] > 0 && y >= my + ih * 0.62 && Math.random() < 0.6) {
+        editorState.px[i] = shade[0];
+        editorState.px[i + 1] = shade[1];
+        editorState.px[i + 2] = shade[2];
       }
     }
   }
 
   const outline: [number, number][] = [];
   const bodyAt = (x: number, y: number): boolean =>
-    P.inside(x, y) && S.px[(y * w + x) * 4 + 3] > 0;
+    P.inside(x, y) && editorState.px[(y * w + x) * 4 + 3] > 0;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if (S.px[(y * w + x) * 4 + 3] > 0) continue;
+      if (editorState.px[(y * w + x) * 4 + 3] > 0) continue;
       if (
         bodyAt(x - 1, y) ||
         bodyAt(x + 1, y) ||
@@ -144,7 +144,7 @@ function genSprite(): number {
 }
 
 export function randomSprite(): void {
-  if (rt.drag) return;
+  if (runtimeState.drag) return;
   frames.pause();
   H.push();
   let n = 0;
@@ -152,7 +152,7 @@ export function randomSprite(): void {
   do {
     n = genSprite();
     tries++;
-  } while (n < Math.max(8, S.w * S.h * 0.05) && tries < 6);
+  } while (n < Math.max(8, editorState.w * editorState.h * 0.05) && tries < 6);
   C.render();
   C.drawOverlay();
   toast('Случайный спрайт готов ✦', 'success');
@@ -161,13 +161,13 @@ export function randomSprite(): void {
 
 function makeExportCanvas(): HTMLCanvasElement {
   const base = document.createElement('canvas');
-  base.width = S.w;
-  base.height = S.h;
-  base.getContext('2d')?.putImageData(new ImageData(S.px, S.w, S.h), 0, 0);
+  base.width = editorState.w;
+  base.height = editorState.h;
+  base.getContext('2d')?.putImageData(new ImageData(editorState.px, editorState.w, editorState.h), 0, 0);
 
   const c = document.createElement('canvas');
-  c.width = S.w * S.scale;
-  c.height = S.h * S.scale;
+  c.width = editorState.w * editorState.scale;
+  c.height = editorState.h * editorState.scale;
   const x = c.getContext('2d');
   if (x) {
     x.imageSmoothingEnabled = false;
@@ -181,24 +181,24 @@ function makeSheetCanvas(): {
   scale: number;
   n: number;
 } {
-  const framesList = S.frames && S.frames.length ? S.frames : [S.px];
+  const framesList = editorState.frames && editorState.frames.length ? editorState.frames : [editorState.px];
   const n = framesList.length;
-  const scale = Math.max(1, Math.min(S.scale, Math.floor(8192 / (S.w * n)) || 1));
+  const scale = Math.max(1, Math.min(editorState.scale, Math.floor(8192 / (editorState.w * n)) || 1));
 
   const c = document.createElement('canvas');
-  c.width = S.w * n * scale;
-  c.height = S.h * scale;
+  c.width = editorState.w * n * scale;
+  c.height = editorState.h * scale;
   const x = c.getContext('2d');
   const tmp = document.createElement('canvas');
-  tmp.width = S.w;
-  tmp.height = S.h;
+  tmp.width = editorState.w;
+  tmp.height = editorState.h;
   const tx = tmp.getContext('2d');
 
   if (!x || !tx) return { c, scale, n };
   x.imageSmoothingEnabled = false;
   framesList.forEach((px, i) => {
-    tx.putImageData(new ImageData(px, S.w, S.h), 0, 0);
-    x.drawImage(tmp, i * S.w * scale, 0, S.w * scale, S.h * scale);
+    tx.putImageData(new ImageData(px, editorState.w, editorState.h), 0, 0);
+    x.drawImage(tmp, i * editorState.w * scale, 0, editorState.w * scale, editorState.h * scale);
   });
   return { c, scale, n };
 }
@@ -228,13 +228,13 @@ function downloadCanvas(c: HTMLCanvasElement, name: string, msg: string): void {
 
 export function exportPNG(): void {
   const c = makeExportCanvas();
-  const name = 'pixel-lab_' + S.w + 'x' + S.h + '_x' + S.scale + '.png';
+  const name = 'pixel-lab_' + editorState.w + 'x' + editorState.h + '_x' + editorState.scale + '.png';
   downloadCanvas(c, name, 'PNG ' + c.width + '×' + c.height + ' сохранён');
 }
 
 export function exportSheet(): void {
   const { c, scale, n } = makeSheetCanvas();
-  const name = 'pixel-lab_sheet_' + n + 'f_' + S.w + 'x' + S.h + '_x' + scale + '.png';
+  const name = 'pixel-lab_sheet_' + n + 'f_' + editorState.w + 'x' + editorState.h + '_x' + scale + '.png';
   downloadCanvas(c, name, 'Спрайт-лист ' + n + ' кадр(ов) сохранён');
 }
 
