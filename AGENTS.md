@@ -22,6 +22,7 @@ PIXEL LAB — a pixel-art editor. The pixel engine is imperative TypeScript in `
 - Function-level cycles exist (`canvas` ↔ `frames` ↔ `history`, `actions` ↔ `colors`). They are safe because modules only touch each other inside functions called after boot; do not add top-level reads of a cyclic module.
 - Canvases are attached by refs: `CanvasStage` calls `canvas.attach({ art, ov, vp, wrap })` and detaches on unmount; `PreviewPanel` calls `canvas.attachPreview(cv)`. There is no `dom.js`.
 - `src/core/types.ts` holds shared types; `config.ts` holds `LSKEY`, `MAX_FRAMES`, `FRAME_KEYS`, `PALETTES`, `TOOLS`.
+- Sprite-sheet code lives in `src/core/sheet.ts`: `sheet.build` lays frames out (row/2/4/8/square + gap), `sheet.json` writes frame rects and a `play` animation, `sheet.importSheet` slices a PNG grid into frames. Export goes through `actions.exportSheet`/`exportSheetJSON`; import replaces or appends frames, pushes history and ends with `canvas.rebuild()` + `frames.paintAll()`.
 
 ## Pixel / render pipeline
 
@@ -50,6 +51,7 @@ PIXEL LAB — a pixel-art editor. The pixel engine is imperative TypeScript in `
 - Tool hotkeys match physical keys via `e.code` (layout-independent); `?` uses `e.key`. Key handling is disabled while focus is in `input`/`select`/`textarea` (except `Esc`, which blurs). When changing shortcuts, update `src/core/config.ts`, `src/hooks/useHotkeys.ts`, `src/components/HelpDialog.tsx`, and `structure.md`.
 - UI handlers should go through `editorActions` where one exists; direct `editorState` mutation is for core modules. Right-click on the viewport is a drawing input (`contextmenu` is prevented) and paints the secondary color; on palette/recent swatches it sets the secondary color.
 - The help dialog is a native `<dialog>` opened via `editorActions.openHelp()`; keep backdrop/Esc closing behavior.
+- `SheetPanel` holds sheet export options; `SheetDialog` (native `<dialog>`, `sheetOpen`) does PNG import. While `sheetOpen` is true, `useHotkeys` ignores shortcuts so the dialog handles `Esc` itself.
 
 ## Gotchas
 

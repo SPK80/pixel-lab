@@ -1,4 +1,4 @@
-/* Команды холста: заливка, очистка, случайный спрайт, экспорт PNG. */
+/* Команды холста: заливка, очистка, случайный спрайт, экспорт PNG и спрайт-листа. */
 import { editorState, runtimeState } from './state';
 import { pixels as P } from './pixels';
 import { canvas as C } from './canvas';
@@ -8,6 +8,7 @@ import { audio as A, toast } from './feedback';
 import { colors } from './colors';
 import { frames } from './frames';
 import { config } from './config';
+import { sheet } from './sheet';
 
 export function fill(x: number, y: number, hex: string): void {
   if (!P.inside(x, y)) return;
@@ -176,33 +177,6 @@ function makeExportCanvas(): HTMLCanvasElement {
   return c;
 }
 
-function makeSheetCanvas(): {
-  c: HTMLCanvasElement;
-  scale: number;
-  n: number;
-} {
-  const framesList = editorState.frames && editorState.frames.length ? editorState.frames : [editorState.px];
-  const n = framesList.length;
-  const scale = Math.max(1, Math.min(editorState.scale, Math.floor(8192 / (editorState.w * n)) || 1));
-
-  const c = document.createElement('canvas');
-  c.width = editorState.w * n * scale;
-  c.height = editorState.h * scale;
-  const x = c.getContext('2d');
-  const tmp = document.createElement('canvas');
-  tmp.width = editorState.w;
-  tmp.height = editorState.h;
-  const tx = tmp.getContext('2d');
-
-  if (!x || !tx) return { c, scale, n };
-  x.imageSmoothingEnabled = false;
-  framesList.forEach((px, i) => {
-    tx.putImageData(new ImageData(px, editorState.w, editorState.h), 0, 0);
-    x.drawImage(tmp, i * editorState.w * scale, 0, editorState.w * scale, editorState.h * scale);
-  });
-  return { c, scale, n };
-}
-
 function downloadCanvas(c: HTMLCanvasElement, name: string, msg: string): void {
   const save = (url: string): void => {
     const a = document.createElement('a');
@@ -232,10 +206,35 @@ export function exportPNG(): void {
   downloadCanvas(c, name, 'PNG ' + c.width + '×' + c.height + ' сохранён');
 }
 
-export function exportSheet(): void {
-  const { c, scale, n } = makeSheetCanvas();
-  const name = 'pixel-lab_sheet_' + n + 'f_' + editorState.w + 'x' + editorState.h + '_x' + scale + '.png';
-  downloadCanvas(c, name, 'Спрайт-лист ' + n + ' кадр(ов) сохранён');
+function downloadText(text: string, name: string, msg: string): void {
+  const blob = new Blob([text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(msg, 'success');
+  A.ok();
+}
+
+export function exportSheet(columns: number, gap: number, scale: number): void {
+  const built = sheet.build(columns, gap, scale);
+  const name = sheet.filename(built);
+  downloadCanvas(
+    built.canvas,
+    name,
+    'Спрайт-лист ' + built.count + ' кадр(ов) · ' + built.width + '×' + built.height
+  );
+}
+
+export function exportSheetJSON(columns: number, gap: number, scale: number): void {
+  const built = sheet.build(columns, gap, scale);
+  const name = sheet.filename(built, 'json');
+  const data = sheet.json(built, sheet.filename(built));
+  downloadText(JSON.stringify(data, null, 2), name, 'JSON-разметка сохранена: ' + name);
 }
 
 export async function copy(): Promise<void> {
@@ -261,5 +260,6 @@ export const actions = {
   randomSprite,
   exportPNG,
   exportSheet,
+  exportSheetJSON,
   copy
 };

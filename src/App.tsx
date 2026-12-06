@@ -13,10 +13,12 @@ import { PreviewPanel } from './components/PreviewPanel';
 import { FramesPanel } from './components/FramesPanel';
 import { BrushPanel } from './components/BrushPanel';
 import { CanvasPanel } from './components/CanvasPanel';
+import { SheetPanel } from './components/SheetPanel';
 import { ExportPanel } from './components/ExportPanel';
 import { StatusBar } from './components/StatusBar';
 import { Toasts } from './components/Toasts';
 import { HelpDialog } from './components/HelpDialog';
+import { SheetDialog } from './components/SheetDialog';
 
 interface AppProps {
   restored: boolean;
@@ -61,12 +63,14 @@ export function App({ restored }: AppProps) {
           <BrushPanel />
           <CanvasPanel />
           <ExportPanel />
+          <SheetPanel />
         </aside>
       </main>
 
       <StatusBar />
       <Toasts />
       <HelpDialog />
+      <SheetDialog />
     </div>
   );
 }

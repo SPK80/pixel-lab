@@ -32,7 +32,9 @@ export type IconName =
   | 'pause'
   | 'chevL'
   | 'chevR'
-  | 'tween';
+  | 'tween'
+  | 'sheet'
+  | 'upload';
 
 interface IconProps {
   name: IconName;

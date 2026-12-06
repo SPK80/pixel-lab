@@ -25,6 +25,9 @@ export function useHotkeys(): void {
         return;
       }
 
+      /* Нативный <dialog> сам закрывается по Esc — остальные шорткаты под ним не нужны. */
+      if (useEditor.getState().sheetOpen) return;
+
       if (e.ctrlKey || e.metaKey) {
         if (e.code === 'KeyZ') {
           e.preventDefault();

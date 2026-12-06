@@ -9,8 +9,10 @@ import { frames } from '../core/frames';
 import { history } from '../core/history';
 import { tools } from '../core/tools';
 import { audio } from '../core/feedback';
+import { sheet } from '../core/sheet';
 import { util } from '../core/utils';
 import { notifyUI } from '../core/ui-signal';
+import type { SheetImportResult, SheetMode, SheetSlice } from '../core/sheet';
 import type {
   Cell,
   PaletteId,
@@ -48,10 +50,12 @@ export interface EditorState {
   saveStatus: SaveStatus;
   savedAt: number;
   helpOpen: boolean;
+  sheetOpen: boolean;
 }
 
 /* Состояние, которым владеет только React-слой. */
 let helpOpen = false;
+let sheetOpen = false;
 
 function project(): EditorState {
   return {
@@ -83,7 +87,8 @@ function project(): EditorState {
     coords: runtimeState.coords ? ([runtimeState.coords[0], runtimeState.coords[1]] as Cell) : null,
     saveStatus: storage.status,
     savedAt: storage.savedAt,
-    helpOpen
+    helpOpen,
+    sheetOpen
   };
 }
 
@@ -262,8 +267,26 @@ export const editorActions = {
     actions.exportPNG();
   },
 
-  exportSheet(): void {
-    actions.exportSheet();
+  exportSheet(columns: number, gap: number, scale: number): void {
+    actions.exportSheet(columns, gap, scale);
+  },
+
+  exportSheetJSON(columns: number, gap: number, scale: number): void {
+    actions.exportSheetJSON(columns, gap, scale);
+  },
+
+  openSheet(): void {
+    sheetOpen = true;
+    syncEditor();
+  },
+
+  closeSheet(): void {
+    sheetOpen = false;
+    syncEditor();
+  },
+
+  importSheet(image: HTMLImageElement, slice: SheetSlice, mode: SheetMode): SheetImportResult {
+    return sheet.importSheet(image, slice, mode);
   },
 
   copy(): void {

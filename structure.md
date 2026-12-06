@@ -39,7 +39,8 @@ pixel-lab/
 │   │   ├── history.ts      undo / redo
 │   │   ├── colors.ts       основной/вторичный цвет, недавние
 │   │   ├── tools.ts        выбор инструмента
-│   │   ├── actions.ts      заливка, очистка, случайный спрайт, экспорт PNG
+│   │   ├── actions.ts      заливка, очистка, случайный спрайт, экспорт PNG/JSON
+│   │   ├── sheet.ts        лист PNG/JSON, нарезка листа на кадры
 │   │   └── seed.ts         стартовый спрайт
 │   ├── store/
 │   │   └── editor.ts       useEditor (Zustand-проекция) и editorActions
@@ -57,10 +58,12 @@ pixel-lab/
 │       ├── FramesPanel.tsx кадры, play, FPS, призрак
 │       ├── BrushPanel.tsx  кисть, заливка фигур, симметрия
 │       ├── CanvasPanel.tsx размер, чипы, зум, сетка/шахматка
-│       ├── ExportPanel.tsx масштаб, PNG, буфер, спрайт-лист
+│       ├── ExportPanel.tsx масштаб, PNG, буфер
+│       ├── SheetPanel.tsx  спрайт-лист: раскладка, зазор, PNG/JSON, импорт
 │       ├── StatusBar.tsx   инструмент, кадр, координаты, размер, зум
 │       ├── Toasts.tsx      всплывающие уведомления
 │       ├── HelpDialog.tsx  диалог «Горячие клавиши» на <dialog>
+│       ├── SheetDialog.tsx диалог импорта: PNG, сетка нарезки, режим
 │       └── ui/             Button, Icon, Panel, Slider, Stepper, Toggle, Select, Input, FieldLabel, Readout, Swatch, Kbd
 └── dist/                   генерируется `bun run build` (в .gitignore)
 ```
@@ -106,7 +109,8 @@ pixel-lab/
 | `history.ts` | `history` | `snap`, `push`, `applySnap`, `undo`, `redo` |
 | `colors.ts` | `colors` | `setPrimary`, `setSecondary`, `swapColors`, `recentPush` |
 | `tools.ts` | `tools` | `selectTool` |
-| `actions.ts` | `actions` | `fill`, `clear`, `randomSprite`, `exportPNG`, `exportSheet`, `copy` |
+| `actions.ts` | `actions` | `fill`, `clear`, `randomSprite`, `exportPNG`, `exportSheet`, `exportSheetJSON`, `copy` |
+| `sheet.ts` | `sheet` | раскладка листа, JSON-разметка, нарезка PNG на кадры, импорт |
 | `seed.ts` | `seedInvader` | стартовый спрайт |
 
 Циклы (`canvas` ↔ `frames` ↔ `history`, `actions` ↔ `colors`) безопасны,
@@ -148,7 +152,7 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 ## Интерфейс
 
 Каркас (`App.tsx`): `Header` → `ToolRail` + `CanvasStage` + боковая панель →
-`StatusBar`; поверх — `Toasts` и `HelpDialog`.
+`StatusBar`; поверх — `Toasts`, `HelpDialog` и `SheetDialog`.
 
 - `Header` — логотип, индикатор автосохранения (`Автосохранение` → `Сохранено`
   с короткой вспышкой), звук, помощь, «Скачать PNG».
@@ -157,12 +161,15 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
   Канвасы подключаются через refs (`canvas.attach`), размер пересчитывает
   `ResizeObserver`.
 - `ColorPanel`, `PalettePanel`, `PreviewPanel`, `FramesPanel`, `BrushPanel`,
-  `CanvasPanel`, `ExportPanel` — секции боковой панели. Превью подключается
-  отдельно через `canvas.attachPreview` и живёт вне сцены.
+  `CanvasPanel`, `ExportPanel`, `SheetPanel` — секции боковой панели. Превью
+  подключается отдельно через `canvas.attachPreview` и живёт вне сцены.
 - `StatusBar` — инструмент, кадр, координаты, размер, масштаб.
 - `Toasts` — не больше трёх, ~3 секунды, подписка на `subscribeToasts`.
 - `HelpDialog` — нативный `<dialog>`, открывается `?`/кнопкой, закрывается
   `Esc`, крестиком или кликом по backdrop.
+- `SheetDialog` — нативный `<dialog>` импорта sprite sheet: файл или
+  drag-and-drop, превью с сеткой, поля клетки/сдвига/зазора, режим
+  «заменить / добавить». Пока диалог открыт, горячие клавиши игнорируются.
 
 Универсальные примитивы — `components/ui/`: `Button`/`IconButton`, `Icon`
 (спрайт `#i-<name>`, имена типизированы как `IconName`), `Panel`, `Slider`,
@@ -197,8 +204,15 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
   undo/redo, изменение размера и очистка останавливают проигрывание.
 - Призрак прошлого кадра рисуется в оверлее (`frames.drawOnion`), когда включён
   `onion` и анимация не играет.
-- «Спрайт-лист PNG» складывает кадры в полосу; при ширине > 8192 px масштаб
-  автоматически уменьшается.
+- `SheetPanel` собирает лист в полосу, по 2/4/8 в ряд или квадратом, с зазором
+  0–4 px и отдельным масштабом ×1–×16 (по умолчанию ×1). Масштаб уменьшается,
+  если лист больше 8192 px по стороне. PNG и JSON-разметка (кадры + анимация
+  `play`) скачиваются с одинаковым именем файла.
+- `SheetDialog` нарезает загруженный PNG сеткой (клетка, сдвиг, зазор) на кадры
+  и создаёт анимацию. Клетки крупнее 64 px уменьшаются до лимита холста.
+  «Заменить» пересоздаёт кадры и размер холста, «Добавить» дописывает кадры в
+  конец и доступно только при совпадении клетки с текущим холстом. Импорт
+  уважает `MAX_FRAMES` (лишние клетки отбрасываются) и отменяется через undo.
 
 ---
 

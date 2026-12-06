@@ -1,4 +1,4 @@
-/* Секция экспорта: масштаб PNG, скачивание, буфер и спрайт-лист. */
+/* Секция экспорта: масштаб PNG, скачивание и буфер обмена. */
 import { editorActions, useEditor } from '../store/editor';
 import { Button } from './ui/Button';
 import { FieldLabel } from './ui/FieldLabel';
@@ -41,16 +41,6 @@ export function ExportPanel() {
         className="mt-2 w-full justify-center"
       >
         Копировать в буфер
-      </Button>
-
-      <Button
-        variant="ghost"
-        icon="down"
-        onClick={() => editorActions.exportSheet()}
-        title="Все кадры одной полосой"
-        className="mt-2 w-full justify-center"
-      >
-        Спрайт-лист PNG
       </Button>
     </Panel>
   );
