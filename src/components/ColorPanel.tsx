@@ -114,7 +114,7 @@ export function ColorPanel() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.currentTarget.blur();
             }}
-            className="w-0 min-w-0 flex-1 border-0 bg-transparent px-1.5 py-1 font-mono text-[13px] font-semibold tracking-[1px] text-ink uppercase"
+            className="w-0 min-w-0 flex-1 border-0 bg-transparent px-1.5 py-1 font-mono text-[13px] font-semibold tracking-[1px] text-ink uppercase focus:outline-none"
           />
         </div>
       </div>
