@@ -4,6 +4,7 @@ import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
 import { FieldLabel } from './ui/FieldLabel';
+import { Input } from './ui/Input';
 import { IconButton } from './ui/Button';
 import { Panel } from './ui/Panel';
 import { Swatch } from './ui/Swatch';
@@ -100,7 +101,7 @@ export function ColorPanel() {
           )}
         >
           <b className="flex-none font-mono text-[13px] font-semibold text-dim">#</b>
-          <input
+          <Input
             ref={hexInput}
             value={hex}
             maxLength={6}
@@ -114,7 +115,7 @@ export function ColorPanel() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') e.currentTarget.blur();
             }}
-            className="w-0 min-w-0 flex-1 border-0 bg-transparent px-1.5 py-1 font-mono text-[13px] font-semibold tracking-[1px] text-ink uppercase focus:outline-none"
+            className="w-0 flex-1 border-0 bg-transparent px-1.5 py-1 font-mono text-[13px] font-semibold tracking-[1px] text-ink uppercase"
           />
         </div>
       </div>
