@@ -110,6 +110,65 @@ export function add(copy: boolean): void {
   notifyUI();
 }
 
+export function interpolate(count: number): void {
+  pause();
+  ensure();
+  if (editorState.frames.length < 2) {
+    toast('Нужно минимум 2 кадра для интерполяции', 'warn');
+    A.err();
+    return;
+  }
+  const room = MAX - editorState.frames.length;
+  if (room <= 0) {
+    toast('Максимум ' + MAX + ' кадров', 'warn');
+    A.err();
+    return;
+  }
+  count = U.clamp(Math.round(count) || 1, 1, room);
+  H.push();
+
+  const a = editorState.frames[editorState.frameIndex];
+  const bIndex = (editorState.frameIndex + 1) % editorState.frames.length;
+  const b = editorState.frames[bIndex];
+  const mids: Frame[] = [];
+
+  for (let k = 1; k <= count; k++) {
+    const t = k / (count + 1);
+    const out = new Uint8ClampedArray(a.length);
+    for (let i = 0; i < out.length; i += 4) {
+      const aa = a[i + 3] / 255;
+      const ba = b[i + 3] / 255;
+      const oa = aa + (ba - aa) * t;
+      if (oa <= 0.001) {
+        out[i + 3] = 0;
+        continue;
+      }
+      const ar = a[i] * aa;
+      const ag = a[i + 1] * aa;
+      const ab = a[i + 2] * aa;
+      const br = b[i] * ba;
+      const bgc = b[i + 1] * ba;
+      const bb = b[i + 2] * ba;
+      out[i] = Math.round(U.clamp((ar + (br - ar) * t) / oa, 0, 255));
+      out[i + 1] = Math.round(U.clamp((ag + (bgc - ag) * t) / oa, 0, 255));
+      out[i + 2] = Math.round(U.clamp((ab + (bb - ab) * t) / oa, 0, 255));
+      out[i + 3] = Math.round(U.clamp(oa * 255, 0, 255));
+    }
+    mids.push(out);
+  }
+
+  editorState.frames.splice(editorState.frameIndex + 1, 0, ...mids);
+  editorState.frameIndex = editorState.frameIndex + 1;
+  editorState.px = editorState.frames[editorState.frameIndex];
+  C.rebuild();
+  C.render();
+  paintAll();
+  A.blip(520, 0.06, 'triangle', 0.7);
+  A.blip(780, 0.06, 'triangle', 0.5, 0.05);
+  toast('Добавлено промежуточных кадров: ' + count, 'success');
+  notifyUI();
+}
+
 export function remove(): void {
   pause();
   ensure();
@@ -237,6 +296,7 @@ export const frames = {
   select,
   step,
   add,
+  interpolate,
   remove,
   play,
   pause,

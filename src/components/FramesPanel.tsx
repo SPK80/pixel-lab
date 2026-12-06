@@ -1,17 +1,20 @@
 /* Секция анимации: кадры, воспроизведение, FPS и призрак кадра. */
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { config } from '../core/config';
 import { frames } from '../core/frames';
 import { audio } from '../core/feedback';
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
-import { IconButton } from './ui/Button';
+import { Button, IconButton } from './ui/Button';
+import { Chips } from './ui/Chips';
+import { FieldLabel } from './ui/FieldLabel';
 import { Panel } from './ui/Panel';
 import { Readout } from './ui/Readout';
 import { Slider } from './ui/Slider';
 import { Toggle } from './ui/Toggle';
 
 const MAX = config.MAX_FRAMES;
+const TWEEN_OPTIONS = [1, 2, 3, 4] as const;
 
 interface ThumbProps {
   index: number;
@@ -79,6 +82,9 @@ export function FramesPanel() {
   const w = useEditor((s) => s.w);
   const h = useEditor((s) => s.h);
   const version = `${framesCount}:${frameIndex}:${w}x${h}`;
+  const [tweenCount, setTweenCount] = useState<number>(1);
+
+  const canTween = framesCount >= 2 && framesCount < MAX;
 
   return (
     <Panel title="АНИМАЦИЯ" accent="var(--color-violet)" index={3}>
@@ -165,6 +171,33 @@ export function FramesPanel() {
         checked={onion}
         onChange={() => editorActions.toggle('onion')}
       />
+
+      <div className="mt-2.5 border-t border-line pt-2.5">
+        <FieldLabel className="mb-[7px]">Промежуточные кадры</FieldLabel>
+        <div className="flex items-center gap-2">
+          <Chips
+            className="min-w-0 flex-1"
+            options={TWEEN_OPTIONS}
+            isActive={(n) => tweenCount === n}
+            getTitle={(n) => `Добавить ${n} кадр(а)`}
+            onSelect={(n) => setTweenCount(n)}
+          />
+          <Button
+            variant="violet"
+            icon="tween"
+            iconSize={14}
+            className="h-[30px] px-2 py-0 text-[11px]"
+            disabled={!canTween}
+            onClick={() => editorActions.interpolateFrames(tweenCount)}
+            title="Создать промежуточные кадры между текущим и следующим"
+          >
+            Создать
+          </Button>
+        </div>
+        <p className="mt-1.5 text-[10px] leading-[1.45] text-dim">
+          Между текущим и следующим кадром.
+        </p>
+      </div>
     </Panel>
   );
 }

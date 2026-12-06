@@ -31,7 +31,8 @@ export type IconName =
   | 'play'
   | 'pause'
   | 'chevL'
-  | 'chevR';
+  | 'chevR'
+  | 'tween';
 
 interface IconProps {
   name: IconName;

@@ -238,6 +238,10 @@ export const editorActions = {
     frames.add(copy);
   },
 
+  interpolateFrames(count = 1): void {
+    frames.interpolate(count);
+  },
+
   removeFrame(): void {
     frames.remove();
   },
