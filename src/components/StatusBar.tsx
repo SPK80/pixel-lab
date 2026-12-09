@@ -8,6 +8,7 @@ export function StatusBar() {
   const frameIndex = useEditor((s) => s.frameIndex);
   const framesCount = useEditor((s) => s.framesCount);
   const coords = useEditor((s) => s.coords);
+  const selection = useEditor((s) => s.selection);
   const w = useEditor((s) => s.w);
   const h = useEditor((s) => s.h);
   const zoom = useEditor((s) => s.zoom);
@@ -29,6 +30,14 @@ export function StatusBar() {
         </span>
         {' · '}
         <span>{coordsText}</span>
+        {selection && (
+          <>
+            {' · '}
+            <span className="text-mag">
+              выделение {selection.w}×{selection.h}
+            </span>
+          </>
+        )}
       </span>
 
       <span className="hidden min-[1151px]:block">

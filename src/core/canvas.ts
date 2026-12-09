@@ -5,7 +5,7 @@ import { util as U } from './utils';
 import { frames } from './frames';
 import { queueSave } from './storage';
 import { notifyUI } from './ui-signal';
-import type { CanvasRefs } from './types';
+import type { CanvasRefs, Rect } from './types';
 
 let refs: CanvasRefs | null = null;
 let artCtx: CanvasRenderingContext2D | null = null;
@@ -161,6 +161,34 @@ export function drawOverlay(): void {
   }
   c.setLineDash([]);
 
+  /* Рамка выделения: тёмный контур + светлый пунктир, видна поверх сетки. */
+  const drag = runtimeState.drag;
+  let marquee: Rect | null = runtimeState.selection;
+  if (drag && drag.mode === 'select') {
+    marquee = {
+      x: Math.min(drag.start[0], drag.end[0]),
+      y: Math.min(drag.start[1], drag.end[1]),
+      w: Math.abs(drag.start[0] - drag.end[0]) + 1,
+      h: Math.abs(drag.start[1] - drag.end[1]) + 1
+    };
+  } else if (drag && drag.mode === 'select-move') {
+    marquee = { x: drag.orig.x + drag.dx, y: drag.orig.y + drag.dy, w: drag.orig.w, h: drag.orig.h };
+  }
+  if (marquee && marquee.w > 0 && marquee.h > 0) {
+    const mx = marquee.x * editorState.cell + 0.5;
+    const my = marquee.y * editorState.cell + 0.5;
+    const mw = marquee.w * editorState.cell - 1;
+    const mh = marquee.h * editorState.cell - 1;
+    c.lineWidth = 3;
+    c.strokeStyle = 'rgba(13,14,26,.8)';
+    c.strokeRect(mx, my, mw, mh);
+    c.setLineDash([4, 3]);
+    c.lineWidth = 1;
+    c.strokeStyle = 'rgba(244,244,255,.95)';
+    c.strokeRect(mx, my, mw, mh);
+    c.setLineDash([]);
+  }
+
   if (runtimeState.drag && runtimeState.drag.mode === 'shape') {
     const cells = P.expandCells(P.shapeCells(editorState.tool, runtimeState.drag.start, runtimeState.drag.end));
     const col = runtimeState.drag.button === 2 ? editorState.secondary : editorState.primary;
@@ -171,7 +199,12 @@ export function drawOverlay(): void {
     return;
   }
 
-  if (runtimeState.hover && !runtimeState.spaceHeld && (!runtimeState.drag || runtimeState.drag.mode === 'draw')) {
+  if (
+    runtimeState.hover &&
+    !runtimeState.spaceHeld &&
+    editorState.tool !== 'select' &&
+    (!runtimeState.drag || runtimeState.drag.mode === 'draw')
+  ) {
     const [hx, hy] = runtimeState.hover;
     let x0 = hx;
     let y0 = hy;

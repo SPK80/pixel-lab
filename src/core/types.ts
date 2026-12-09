@@ -6,6 +6,7 @@ export type ToolId =
   | 'spray'
   | 'fill'
   | 'picker'
+  | 'select'
   | 'line'
   | 'rect'
   | 'ellipse';
@@ -15,6 +16,14 @@ export type PaletteId = 'sweetie' | 'pico8' | 'gameboy' | 'neon';
 export type Cell = [number, number];
 export type RGBA = [number, number, number, number];
 export type Frame = Uint8ClampedArray<ArrayBuffer>;
+
+/** Прямоугольная область в клетках холста; x/y — левый верхний угол. */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 export interface Tool {
   id: ToolId;
@@ -40,7 +49,20 @@ export type DragState =
   | { mode: 'pan'; pid: number; sx: number; sy: number; sl: number; st: number }
   | { mode: 'pick'; pid: number }
   | { mode: 'shape'; pid: number; start: Cell; end: Cell; button: number }
-  | { mode: 'draw'; pid: number; last: Cell; color: RGBA };
+  | { mode: 'draw'; pid: number; last: Cell; color: RGBA }
+  | { mode: 'select'; pid: number; start: Cell; end: Cell }
+  | {
+      mode: 'select-move';
+      pid: number;
+      start: Cell;
+      orig: Rect;
+      base: Frame;
+      data: Frame;
+      copy: boolean;
+      dx: number;
+      dy: number;
+      pushed: boolean;
+    };
 
 export type ToastKind = 'success' | 'warn' | 'danger' | 'info';
 

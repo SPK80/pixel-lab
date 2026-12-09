@@ -58,6 +58,7 @@ export function HelpDialog() {
             <Row label="Спрей (дизеринг)" keys="S" />
             <Row label="Заливка" keys="G" />
             <Row label="Пипетка" keys="I" />
+            <Row label="Выделение" keys="V" />
             <Row label="Линия" keys="L" />
             <Row label="Прямоугольник" keys="R" />
             <Row label="Эллипс" keys="O" />
@@ -67,7 +68,10 @@ export function HelpDialog() {
               ПРАВКА, КАДРЫ И ВИД
             </h4>
             <Row label="Отменить / повторить" keys="Ctrl+Z / Ctrl+Y" />
-            <Row label="Очистить кадр" keys="Delete" />
+            <Row label="Выделить всё" keys="Ctrl+A" />
+            <Row label="Копировать / вырезать / вставить" keys="Ctrl+C / X / V" />
+            <Row label="Снять выделение" keys="Esc" />
+            <Row label="Удалить выделение или очистить кадр" keys="Delete" />
             <Row label="Кадр: добавить / дублировать" keys="N / Shift+N" />
             <Row label="Кадр: назад / вперёд" keys=", / ." />
             <Row label="Играть / пауза" keys="P" />
@@ -84,6 +88,10 @@ export function HelpDialog() {
           <b className="text-muted">Мышь:</b> ПКМ рисует вторичным цветом · Alt+клик — быстрый выбор
           пипеткой без смены инструмента · ПКМ по палитре назначает вторичный цвет · колесо над
           холстом — зум к курсору · Space+drag или средняя кнопка — прокрутка.
+          <br />
+          <b className="text-muted">Выделение (V):</b> тяните рамку по холсту; перетаскивание внутри
+          переносит пиксели, Alt+перетаскивание — копия, Shift — по одной оси. Ctrl+C / X / V —
+          копировать, вырезать и вставить, Delete — стереть, Esc — снять.
           <br />
           Буквенные клавиши работают в любой раскладке. Рисунок, кадры и настройки автоматически
           сохраняются в браузере.

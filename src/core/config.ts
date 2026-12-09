@@ -68,6 +68,10 @@ export const config: AppConfig = {
       hint: 'Клик — взять цвет с холста · ПКМ — во вторичный'
     },
     {
+      id: 'select', code: 'KeyV', key: 'V', name: 'Выделение',
+      hint: 'Тяните — рамка · внутри — перенос · Alt — копия · Ctrl+C / X / V · Delete'
+    },
+    {
       id: 'line', code: 'KeyL', key: 'L', name: 'Линия',
       hint: 'Тяните — живое превью · отпустите — применить'
     },

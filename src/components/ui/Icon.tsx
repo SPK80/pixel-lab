@@ -8,6 +8,7 @@ export type IconName =
   | 'spray'
   | 'fill'
   | 'picker'
+  | 'select'
   | 'line'
   | 'rect'
   | 'ellipse'

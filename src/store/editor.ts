@@ -7,6 +7,7 @@ import { canvas } from '../core/canvas';
 import { colors } from '../core/colors';
 import { frames } from '../core/frames';
 import { history } from '../core/history';
+import { selection as Sel } from '../core/selection';
 import { tools } from '../core/tools';
 import { audio } from '../core/feedback';
 import { sheet } from '../core/sheet';
@@ -16,6 +17,7 @@ import type { SheetImportResult, SheetMode, SheetSlice } from '../core/sheet';
 import type {
   Cell,
   PaletteId,
+  Rect,
   SaveStatus,
   ToolId
 } from '../core/types';
@@ -47,6 +49,7 @@ export interface EditorState {
   canUndo: boolean;
   canRedo: boolean;
   coords: Cell | null;
+  selection: Rect | null;
   saveStatus: SaveStatus;
   savedAt: number;
   helpOpen: boolean;
@@ -85,6 +88,7 @@ function project(): EditorState {
     canUndo: runtimeState.undoStack.length > 0,
     canRedo: runtimeState.redoStack.length > 0,
     coords: runtimeState.coords ? ([runtimeState.coords[0], runtimeState.coords[1]] as Cell) : null,
+    selection: runtimeState.selection ? { ...runtimeState.selection } : null,
     saveStatus: storage.status,
     savedAt: storage.savedAt,
     helpOpen,
@@ -261,6 +265,31 @@ export const editorActions = {
 
   clear(): void {
     actions.clear();
+  },
+
+  selectAll(): void {
+    Sel.selectAll();
+  },
+
+  deselect(): void {
+    Sel.deselect();
+  },
+
+  /** Удалить пиксели выделения; false — если выделения нет (тогда Delete чистит кадр). */
+  deleteSelection(): boolean {
+    return Sel.deleteSelected();
+  },
+
+  cutSelection(): void {
+    Sel.cut();
+  },
+
+  copySelection(): void {
+    Sel.copy();
+  },
+
+  pasteSelection(): void {
+    Sel.paste();
   },
 
   randomSprite(): void {

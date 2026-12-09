@@ -96,7 +96,7 @@ pixel-lab/
 
 | Модуль | Экспорт | Назначение |
 |---|---|---|
-| `types.ts` | типы | `ToolId`, `PaletteId`, `Cell`, `RGBA`, `Frame`, `Snapshot`, `DragState`, `ToastKind`, `CanvasRefs` |
+| `types.ts` | типы | `ToolId`, `PaletteId`, `Cell`, `RGBA`, `Frame`, `Rect`, `Snapshot`, `DragState`, `ToastKind`, `CanvasRefs` |
 | `utils.ts` | `clamp`, `hexRgb`, `rgbHex`, `hexRgba`, `darken`, `b64`, `unb64`, `util` | утилиты |
 | `config.ts` | `config` | `LSKEY`, `MAX_FRAMES`, `FRAME_KEYS`, `PALETTES`, `TOOLS` |
 | `state.ts` | `editorState`, `runtimeState` | данные рисунка/настройки и рантайм |
@@ -109,6 +109,7 @@ pixel-lab/
 | `history.ts` | `history` | `snap`, `push`, `applySnap`, `undo`, `redo` |
 | `colors.ts` | `colors` | `setPrimary`, `setSecondary`, `swapColors`, `recentPush` |
 | `tools.ts` | `tools` | `selectTool` |
+| `selection.ts` | `selection` | `normalizeRect`, `copyRegion`, `stampRegion`, `eraseRegion`, `current`, `selectAll`, `deselect`, `deleteSelected`, `cut`, `copy`, `paste` |
 | `actions.ts` | `actions` | `fill`, `clear`, `randomSprite`, `exportPNG`, `exportSheet`, `exportSheetJSON`, `copy` |
 | `sheet.ts` | `sheet` | раскладка листа, JSON-разметка, нарезка PNG на кадры, импорт |
 | `seed.ts` | `seedInvader` | стартовый спрайт |
@@ -140,6 +141,7 @@ fitCell, cell                           вычисленная геометри�
 ```
 undoStack, redoStack                    история
 drag, hover, spaceHeld                  взаимодействие с холстом
+selection, clipboard                    выделение и внутренний буфер
 playing, playTimer                      воспроизведение анимации
 ovDpr, saveTimer, coords                DPR оверлея, дебаунс, координаты
 ```
@@ -156,7 +158,7 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 
 - `Header` — логотип, индикатор автосохранения (`Автосохранение` → `Сохранено`
   с короткой вспышкой), звук, помощь, «Скачать PNG».
-- `ToolRail` — 8 инструментов, физические клавиши, активное состояние.
+- `ToolRail` — 9 инструментов, физические клавиши, активное состояние.
 - `CanvasStage` — история/очистка/случайный спрайт, вьюпорт с `art` и `ov`.
   Канвасы подключаются через refs (`canvas.attach`), размер пересчитывает
   `ResizeObserver`.
@@ -219,6 +221,31 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 
 ---
 
+## Выделение
+
+- Инструмент `V` (id `select`) хранит рамку в `runtimeState.selection` — только
+  в сессии, в снапшот она не попадает. `tools.selectTool` снимает выделение при
+  смене инструмента.
+- Рамка: протяните по холсту; клик без движения снимает выделение. Рамка
+  рисуется в `canvas.drawOverlay()` (тёмный контур + светлый пунктир),
+  hover-курсор кисти при `select` скрыт.
+- Перетаскивание внутри рамки (режим `select-move` в `DragState`) переносит
+  пиксели: базовый буфер и копия области лежат в drag-состоянии,
+  `history.push()` — при первом сдвиге. `Alt` — копирование вместо переноса,
+  `Shift` — ограничение одной осью.
+- `Delete` стирает область (если выделения нет — очищает кадр), `Esc` снимает
+  выделение.
+- `Ctrl+C` / `Ctrl+X` кладут область во внутренний буфер
+  `runtimeState.clipboard` и в системный буфер как PNG (нативное разрешение);
+  без выделения `Ctrl+C` копирует PNG всего кадра.
+- `Ctrl+V` вставляет внутренний буфер в угол текущего выделения (иначе — на
+  исходное место) и ставит рамку на вставленное; `Ctrl+A` выделяет весь холст.
+- Выделение переживает смену кадра, поэтому копирование между кадрами —
+  выделить, `Ctrl+C`, перейти на кадр, `Ctrl+V`. При изменении размера холста
+  рамка обрезается по новым границам при следующей операции.
+
+---
+
 ## Автосохранение
 
 - Ключ: `pixel-lab-v1` (`config.LSKEY`).
@@ -261,7 +288,7 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 
 | Клавиши | Действие |
 |---|---|
-| `B` `E` `S` `G` `I` `L` `R` `O` | карандаш, ластик, спрей, заливка, пипетка, линия, прямоугольник, эллипс |
+| `B` `E` `S` `G` `I` `V` `L` `R` `O` | карандаш, ластик, спрей, заливка, пипетка, выделение, линия, прямоугольник, эллипс |
 | `X` | поменять основной/вторичный цвет |
 | `M` | симметрия X |
 | `N` / `Shift+N` | добавить пустой / дублировать текущий кадр |
@@ -269,9 +296,12 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 | `P` | играть / пауза |
 | `[` / `]` | размер кисти − / + |
 | `+` / `−` / `0` | зум + / − / сброс |
-| `Delete` | очистить текущий кадр |
+| `Delete` | удалить выделение; без выделения — очистить кадр |
+| `Esc` | снять выделение |
 | `?` | диалог помощи, `Esc` — закрыть |
 | `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y` | отменить / повторить |
+| `Ctrl+A` | выделить весь холст |
+| `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | копировать / вырезать / вставить выделение |
 | `Ctrl+S` | скачать PNG |
 | `Space` (удерживать) | панорамирование холста |
 | `Alt` + клик | пипетка |

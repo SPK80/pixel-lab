@@ -10,8 +10,9 @@ import { actions as Act } from '../core/actions';
 import { util as U } from '../core/utils';
 import { audio as A, toast } from '../core/feedback';
 import { frames } from '../core/frames';
+import { selection as Sel } from '../core/selection';
 import { editorActions } from '../store/editor';
-import type { Cell, RGBA } from '../core/types';
+import type { Cell, DragState, RGBA } from '../core/types';
 
 function resolveColor(button: number): RGBA {
   if (editorState.tool === 'eraser') return [0, 0, 0, 0];
@@ -53,6 +54,29 @@ export function useCanvasPointer(
     else Col.setPrimary(hex);
     Col.recentPush(hex);
     A.pick();
+  }
+
+  type SelectMove = Extract<DragState, { mode: 'select-move' }>;
+
+  /* Перенос выделения: базовый буфер + вставка содержимого по новому смещению. */
+  function applySelectMove(d: SelectMove, cell: Cell, shift: boolean): void {
+    let dx = U.clamp(cell[0] - d.start[0], -d.orig.x, editorState.w - d.orig.x - d.orig.w);
+    let dy = U.clamp(cell[1] - d.start[1], -d.orig.y, editorState.h - d.orig.y - d.orig.h);
+    if (shift) {
+      if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
+      else dx = 0;
+    }
+    if (dx === d.dx && dy === d.dy) return;
+    d.dx = dx;
+    d.dy = dy;
+    if (!d.pushed) {
+      history.push();
+      d.pushed = true;
+    }
+    editorState.px.set(d.base);
+    Sel.stampRegion(editorState.px, d.data, d.orig.w, d.orig.h, d.orig.x + dx, d.orig.y + dy);
+    canvas.render();
+    canvas.drawOverlay();
   }
 
   /* колесо и контекстное меню слушаем нативно: нужен passive: false */
@@ -103,6 +127,39 @@ export function useCanvasPointer(
     const cell = evCell(e);
     runtimeState.hover = cell;
     updCoords(cell);
+
+    if (editorState.tool === 'select') {
+      const sel = Sel.current();
+      const insideSel =
+        !!sel &&
+        cell[0] >= sel.x &&
+        cell[0] < sel.x + sel.w &&
+        cell[1] >= sel.y &&
+        cell[1] < sel.y + sel.h;
+      if (sel && insideSel) {
+        const base = editorState.px.slice();
+        if (!e.altKey) Sel.eraseRegion(base, sel);
+        runtimeState.drag = {
+          mode: 'select-move',
+          pid: e.pointerId,
+          start: cell,
+          orig: { ...sel },
+          base,
+          data: Sel.copyRegion(sel),
+          copy: e.altKey,
+          dx: 0,
+          dy: 0,
+          pushed: false
+        };
+      } else {
+        runtimeState.selection = null;
+        runtimeState.drag = { mode: 'select', pid: e.pointerId, start: cell, end: cell };
+      }
+      A.tick();
+      canvas.drawOverlay();
+      editorActions.sync();
+      return;
+    }
 
     if (e.altKey || editorState.tool === 'picker') {
       pickAt(cell, e.button);
@@ -166,6 +223,15 @@ export function useCanvasPointer(
       return;
     }
 
+    if (runtimeState.drag.mode === 'select') {
+      runtimeState.drag.end = [
+        U.clamp(cell[0], 0, editorState.w - 1),
+        U.clamp(cell[1], 0, editorState.h - 1)
+      ];
+    } else if (runtimeState.drag.mode === 'select-move') {
+      applySelectMove(runtimeState.drag, cell, e.shiftKey);
+    }
+
     if (runtimeState.drag.mode === 'draw') {
       if (editorState.tool === 'spray') {
         P.sprayAt(cell[0], cell[1], runtimeState.drag.color);
@@ -190,6 +256,24 @@ export function useCanvasPointer(
   function endPointer(e: ReactPointerEvent<HTMLCanvasElement>): void {
     if (!runtimeState.drag || e.pointerId !== runtimeState.drag.pid) return;
 
+    if (runtimeState.drag.mode === 'select') {
+      const cell = evCell(e);
+      const end: Cell = [
+        U.clamp(cell[0], 0, editorState.w - 1),
+        U.clamp(cell[1], 0, editorState.h - 1)
+      ];
+      const moved = end[0] !== runtimeState.drag.start[0] || end[1] !== runtimeState.drag.start[1];
+      runtimeState.selection = moved ? Sel.normalizeRect(runtimeState.drag.start, end) : null;
+      A.blip(moved ? 560 : 300, 0.04, 'square', 0.5);
+    } else if (runtimeState.drag.mode === 'select-move') {
+      const d = runtimeState.drag;
+      applySelectMove(d, evCell(e), e.shiftKey);
+      if (d.pushed) {
+        runtimeState.selection = { x: d.orig.x + d.dx, y: d.orig.y + d.dy, w: d.orig.w, h: d.orig.h };
+        A.blip(d.copy ? 700 : 520, 0.05, 'triangle', 0.6);
+      }
+    }
+
     if (runtimeState.drag.mode === 'shape') {
       history.push();
       const hex = runtimeState.drag.button === 2 ? editorState.secondary : editorState.primary;
@@ -211,6 +295,13 @@ export function useCanvasPointer(
 
   function onPointerCancel(e: ReactPointerEvent<HTMLCanvasElement>): void {
     if (runtimeState.drag && e.pointerId === runtimeState.drag.pid) {
+      const d = runtimeState.drag;
+      if (d.mode === 'select-move' && d.pushed) {
+        editorState.px.set(d.base);
+        Sel.stampRegion(editorState.px, d.data, d.orig.w, d.orig.h, d.orig.x, d.orig.y);
+        canvas.render();
+      }
+      if (d.mode === 'select') runtimeState.selection = null;
       runtimeState.drag = null;
       canvas.drawOverlay();
       editorActions.sync();

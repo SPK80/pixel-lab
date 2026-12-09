@@ -4,6 +4,7 @@ import type {
   DragState,
   Frame,
   PaletteId,
+  Rect,
   Snapshot,
   ToolId
 } from './types';
@@ -49,5 +50,9 @@ export const runtimeState = {
   playTimer: 0,
   ovDpr: 1,
   saveTimer: 0,
-  coords: null as Cell | null
+  coords: null as Cell | null,
+
+  /* Выделение и внутренний буфер живут только в сессии. */
+  selection: null as Rect | null,
+  clipboard: null as { x: number; y: number; w: number; h: number; data: Frame } | null
 };

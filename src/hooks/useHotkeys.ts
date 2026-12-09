@@ -28,6 +28,11 @@ export function useHotkeys(): void {
       /* Нативный <dialog> сам закрывается по Esc — остальные шорткаты под ним не нужны. */
       if (useEditor.getState().sheetOpen) return;
 
+      if (e.key === 'Escape' && runtimeState.selection) {
+        editorActions.deselect();
+        return;
+      }
+
       if (e.ctrlKey || e.metaKey) {
         if (e.code === 'KeyZ') {
           e.preventDefault();
@@ -38,6 +43,18 @@ export function useHotkeys(): void {
         } else if (e.code === 'KeyS') {
           e.preventDefault();
           editorActions.exportPNG();
+        } else if (e.code === 'KeyC') {
+          e.preventDefault();
+          editorActions.copySelection();
+        } else if (e.code === 'KeyX') {
+          e.preventDefault();
+          editorActions.cutSelection();
+        } else if (e.code === 'KeyV') {
+          e.preventDefault();
+          editorActions.pasteSelection();
+        } else if (e.code === 'KeyA') {
+          e.preventDefault();
+          editorActions.selectAll();
         }
         return;
       }
@@ -99,7 +116,7 @@ export function useHotkeys(): void {
           audio.toggle();
           break;
         case 'Delete':
-          editorActions.clear();
+          if (!editorActions.deleteSelection()) editorActions.clear();
           break;
         case 'Equal':
         case 'NumpadAdd':
