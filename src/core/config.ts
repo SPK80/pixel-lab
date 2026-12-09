@@ -56,7 +56,7 @@ export const config: AppConfig = {
       hint: 'ЛКМ / ПКМ — стирать пиксели до прозрачности'
     },
     {
-      id: 'spray', code: 'KeyS', key: 'editorState', name: 'Спрей',
+      id: 'spray', code: 'KeyS', key: 'S', name: 'Спрей',
       hint: 'Дизеринг-шум · размер кисти задаёт радиус разброса'
     },
     {
