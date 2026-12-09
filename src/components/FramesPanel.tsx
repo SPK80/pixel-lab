@@ -1,21 +1,20 @@
 /* Секция анимации: кадры, воспроизведение, FPS и призрак кадра. */
-import { useLayoutEffect, useRef, useState } from 'react';
-import { config } from '../core/config';
-import { frames } from '../core/frames';
-import { audio, toast } from '../core/feedback';
-import { sheet } from '../core/sheet';
-import { editorActions, useEditor } from '../store/editor';
-import { cn } from '../lib/cn';
-import { Button, IconButton } from './ui/Button';
-import { Chips } from './ui/Chips';
-import { FieldLabel } from './ui/FieldLabel';
-import { Panel } from './ui/Panel';
-import { Readout } from './ui/Readout';
-import { Slider } from './ui/Slider';
-import { Toggle } from './ui/Toggle';
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { config } from "../core/config";
+import { frames } from "../core/frames";
+import { audio, toast } from "../core/feedback";
+import { sheet } from "../core/sheet";
+import { editorActions, useEditor } from "../store/editor";
+import { cn } from "../lib/cn";
+import { Button, IconButton } from "./ui/Button";
+import { FieldLabel } from "./ui/FieldLabel";
+import { Panel } from "./ui/Panel";
+import { Readout } from "./ui/Readout";
+import { Slider } from "./ui/Slider";
+import { Stepper } from "./ui/Stepper";
+import { Toggle } from "./ui/Toggle";
 
 const MAX = config.MAX_FRAMES;
-const TWEEN_OPTIONS = [1, 2, 3, 4] as const;
 
 interface ThumbProps {
   index: number;
@@ -45,15 +44,15 @@ function FrameThumb({ index, w, h, version, active, onSelect }: ThumbProps) {
       aria-label={`Кадр ${index + 1}`}
       aria-pressed={active}
       className={cn(
-        'relative h-[42px] w-[42px] flex-none border p-0.5 transition duration-100',
-        'shadow-[0_2px_0_var(--color-shadow)] hover:-translate-y-px hover:border-cyan',
+        "relative h-[42px] w-[42px] flex-none border p-0.5 transition duration-100",
+        "shadow-[0_2px_0_var(--color-shadow)] hover:-translate-y-px hover:border-cyan",
         active
-          ? 'border-mag shadow-[0_0_0_1px_var(--color-mag),0_0_12px_rgba(255,77,157,0.35)]'
-          : 'border-line2'
+          ? "border-mag shadow-[0_0_0_1px_var(--color-mag),0_0_12px_rgba(255,77,157,0.35)]"
+          : "border-line2",
       )}
       style={{
         background:
-          'repeating-conic-gradient(var(--color-chk1) 0% 25%, var(--color-chk2) 0% 50%) 0 0 / 12px 12px'
+          "repeating-conic-gradient(var(--color-chk1) 0% 25%, var(--color-chk2) 0% 50%) 0 0 / 12px 12px",
       }}
     >
       <canvas
@@ -64,8 +63,8 @@ function FrameThumb({ index, w, h, version, active, onSelect }: ThumbProps) {
       />
       <span
         className={cn(
-          'pointer-events-none absolute bottom-px left-px bg-bg0/80 px-0.5 py-px font-px text-[7px]',
-          active ? 'text-mag' : 'text-ink'
+          "pointer-events-none absolute bottom-px left-px bg-bg0/80 px-0.5 py-px font-px text-[7px]",
+          active ? "text-mag" : "text-ink",
         )}
       >
         {index + 1}
@@ -83,15 +82,19 @@ export function FramesPanel() {
   const w = useEditor((s) => s.w);
   const h = useEditor((s) => s.h);
   const version = `${framesCount}:${frameIndex}:${w}x${h}`;
-  const [tweenCount, setTweenCount] = useState<number>(1);
+  const [tweenCount, setTweenCount] = useState(1);
   const fileRef = useRef<HTMLInputElement>(null);
+  const maxTween = Math.max(1, Math.min(MAX - 1, MAX - framesCount));
+  const canTween = framesCount >= 2 && framesCount + tweenCount <= MAX;
 
-  const canTween = framesCount >= 2 && framesCount < MAX;
+  useEffect(() => {
+    setTweenCount((n) => Math.min(n, maxTween));
+  }, [maxTween]);
 
   const loadFile = async (file?: File): Promise<void> => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast('Нужен PNG или другой файл изображения', 'warn');
+    if (!file.type.startsWith("image/")) {
+      toast("Нужен PNG или другой файл изображения", "warn");
       audio.err();
       return;
     }
@@ -99,7 +102,7 @@ export function FramesPanel() {
       const image = await sheet.readImageFile(file);
       editorActions.addFrameFromImage(image);
     } catch {
-      toast('Не удалось прочитать изображение', 'danger');
+      toast("Не удалось прочитать изображение", "danger");
       audio.err();
     }
   };
@@ -133,7 +136,7 @@ export function FramesPanel() {
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          e.target.value = '';
+          e.target.value = "";
           if (file) void loadFile(file);
         }}
       />
@@ -146,9 +149,9 @@ export function FramesPanel() {
           onClick={() => editorActions.stepFrame(-1)}
         />
         <IconButton
-          label={playing ? 'Пауза (P)' : 'Играть (P)'}
+          label={playing ? "Пауза (P)" : "Играть (P)"}
           size="sm"
-          icon={playing ? 'pause' : 'play'}
+          icon={playing ? "pause" : "play"}
           active={playing}
           onClick={() => editorActions.togglePlay()}
         />
@@ -206,24 +209,26 @@ export function FramesPanel() {
       <Toggle
         label="Призрак кадра"
         checked={onion}
-        onChange={() => editorActions.toggle('onion')}
+        onChange={() => editorActions.toggle("onion")}
       />
 
       <div className="mt-2.5 border-t border-line pt-2.5">
         <FieldLabel className="mb-[7px]">Промежуточные кадры</FieldLabel>
-        <div className="flex items-center gap-2">
-          <Chips
-            className="min-w-0 flex-1"
-            options={TWEEN_OPTIONS}
-            isActive={(n) => tweenCount === n}
-            getTitle={(n) => `Добавить ${n} кадр(а)`}
-            onSelect={(n) => setTweenCount(n)}
-          />
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Stepper
+              label="Количество промежуточных кадров"
+              value={tweenCount}
+              min={1}
+              max={maxTween}
+              onChange={setTweenCount}
+            />
+          </div>
           <Button
             variant="violet"
             icon="tween"
             iconSize={14}
-            className="h-[30px] px-2 py-0 text-[11px]"
+            className="h-[30px] shrink-0 px-2 py-0 text-[11px]"
             disabled={!canTween}
             onClick={() => editorActions.interpolateFrames(tweenCount)}
             title="Создать промежуточные кадры между текущим и следующим"

@@ -29,13 +29,17 @@ export function Stepper({ label, value, min, max, onChange }: StepperProps) {
     setText(String(next));
   };
 
+  const setClamped = (next: number): void => {
+    onChange(Math.min(max, Math.max(min, Math.round(next))));
+  };
+
   return (
     <div className="flex min-w-0 flex-1 items-center">
       <button
         type="button"
         title="Меньше"
         aria-label={`${label}: меньше`}
-        onClick={() => onChange(value - 1)}
+        onClick={() => setClamped(value - 1)}
         disabled={value <= min}
         className="flex h-[30px] w-[27px] flex-none items-center justify-center border border-line2 bg-surface2 text-muted transition hover:border-cyan hover:text-cyan active:bg-bg1 disabled:opacity-40"
       >
@@ -59,7 +63,7 @@ export function Stepper({ label, value, min, max, onChange }: StepperProps) {
         type="button"
         title="Больше"
         aria-label={`${label}: больше`}
-        onClick={() => onChange(value + 1)}
+        onClick={() => setClamped(value + 1)}
         disabled={value >= max}
         className="flex h-[30px] w-[27px] flex-none items-center justify-center border border-line2 bg-surface2 text-muted transition hover:border-cyan hover:text-cyan active:bg-bg1 disabled:opacity-40"
       >
