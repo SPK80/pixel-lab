@@ -18,6 +18,40 @@ function blank(): Frame {
   return new Uint8ClampedArray(editorState.w * editorState.h * 4);
 }
 
+/** Изображение → RGBA-кадр текущего холста: вписывание по центру без сглаживания. */
+function fromImage(image: HTMLImageElement): Frame | null {
+  const w = editorState.w;
+  const h = editorState.h;
+  const iw = Math.max(1, image.naturalWidth || image.width);
+  const ih = Math.max(1, image.naturalHeight || image.height);
+
+  const dst = document.createElement('canvas');
+  dst.width = w;
+  dst.height = h;
+  const dctx = dst.getContext('2d', { willReadFrequently: true });
+  if (!dctx) return null;
+  dctx.imageSmoothingEnabled = false;
+
+  /* Увеличение — только целым множителем, чтобы пиксели оставались ровными. */
+  let k = Math.min(w / iw, h / ih);
+  if (k >= 1) k = Math.max(1, Math.floor(k));
+  const dw = Math.max(1, Math.round(iw * k));
+  const dh = Math.max(1, Math.round(ih * k));
+  dctx.drawImage(
+    image,
+    0,
+    0,
+    iw,
+    ih,
+    Math.floor((w - dw) / 2),
+    Math.floor((h - dh) / 2),
+    dw,
+    dh
+  );
+
+  return dctx.getImageData(0, 0, w, h).data as Frame;
+}
+
 function ensure(): void {
   const size = editorState.w * editorState.h * 4;
   let list = Array.isArray(editorState.frames)
@@ -108,6 +142,36 @@ export function add(copy: boolean): void {
   A.blip(560, 0.05, 'square', 0.7);
   toast(copy ? 'Кадр дублирован' : 'Кадр добавлен', 'success');
   notifyUI();
+}
+
+/** Добавить кадр из изображения после текущего — вместо пустого холста. */
+export function addFromImage(image: HTMLImageElement): boolean {
+  pause();
+  ensure();
+  if (editorState.frames.length >= MAX) {
+    toast('Максимум ' + MAX + ' кадров', 'warn');
+    A.err();
+    return false;
+  }
+
+  const src = fromImage(image);
+  if (!src) {
+    toast('Не удалось прочитать изображение', 'danger');
+    A.err();
+    return false;
+  }
+
+  H.push();
+  editorState.frames.splice(editorState.frameIndex + 1, 0, src);
+  editorState.frameIndex++;
+  editorState.px = src;
+  C.rebuild();
+  C.render();
+  paintAll();
+  A.blip(620, 0.06, 'square', 0.7);
+  toast('Кадр добавлен из файла', 'success');
+  notifyUI();
+  return true;
 }
 
 export function interpolate(count: number): void {
@@ -296,6 +360,7 @@ export const frames = {
   select,
   step,
   add,
+  addFromImage,
   interpolate,
   remove,
   play,

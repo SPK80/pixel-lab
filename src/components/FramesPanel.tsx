@@ -2,7 +2,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { config } from '../core/config';
 import { frames } from '../core/frames';
-import { audio } from '../core/feedback';
+import { audio, toast } from '../core/feedback';
+import { sheet } from '../core/sheet';
 import { editorActions, useEditor } from '../store/editor';
 import { cn } from '../lib/cn';
 import { Button, IconButton } from './ui/Button';
@@ -83,8 +84,25 @@ export function FramesPanel() {
   const h = useEditor((s) => s.h);
   const version = `${framesCount}:${frameIndex}:${w}x${h}`;
   const [tweenCount, setTweenCount] = useState<number>(1);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const canTween = framesCount >= 2 && framesCount < MAX;
+
+  const loadFile = async (file?: File): Promise<void> => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast('Нужен PNG или другой файл изображения', 'warn');
+      audio.err();
+      return;
+    }
+    try {
+      const image = await sheet.readImageFile(file);
+      editorActions.addFrameFromImage(image);
+    } catch {
+      toast('Не удалось прочитать изображение', 'danger');
+      audio.err();
+    }
+  };
 
   return (
     <Panel title="АНИМАЦИЯ" accent="var(--color-violet)" index={3}>
@@ -107,6 +125,18 @@ export function FramesPanel() {
           ))}
         </div>
       </div>
+
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void loadFile(file);
+        }}
+      />
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <IconButton
@@ -134,6 +164,13 @@ export function FramesPanel() {
           icon="plus"
           disabled={framesCount >= MAX}
           onClick={() => editorActions.addFrame(false)}
+        />
+        <IconButton
+          label="Добавить кадр из файла (PNG)"
+          size="sm"
+          icon="upload"
+          disabled={framesCount >= MAX}
+          onClick={() => fileRef.current?.click()}
         />
         <IconButton
           label="Удалить кадр"

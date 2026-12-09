@@ -243,6 +243,10 @@ export const editorActions = {
     frames.add(copy);
   },
 
+  addFrameFromImage(image: HTMLImageElement): boolean {
+    return frames.addFromImage(image);
+  },
+
   interpolateFrames(count = 1): void {
     frames.interpolate(count);
   },

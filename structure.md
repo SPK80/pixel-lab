@@ -55,7 +55,7 @@ pixel-lab/
 │       ├── ColorPanel.tsx  цвет, HEX, недавние
 │       ├── PalettePanel.tsx палитры и свотчи
 │       ├── PreviewPanel.tsx маленькое превью
-│       ├── FramesPanel.tsx кадры, play, FPS, призрак
+│       ├── FramesPanel.tsx кадры, кадр из PNG, play, FPS, призрак
 │       ├── BrushPanel.tsx  кисть, заливка фигур, симметрия
 │       ├── CanvasPanel.tsx размер, чипы, зум, сетка/шахматка
 │       ├── ExportPanel.tsx масштаб, PNG, буфер
@@ -104,7 +104,7 @@ pixel-lab/
 | `pixels.ts` | `pixels` | `inside`, `setRaw`, `getPx`, `plotBrush`, `lineCells`, `rectCells`, `ellipseCells`, `shapeCells`, `expandCells`, `sprayAt`, `fillRegion` |
 | `feedback.ts` | `audio`, `toast`, `subscribeToasts` | звуки и тосты |
 | `storage.ts` | `storage` | `save`, `queue`, `load`, `status`, `savedAt` |
-| `frames.ts` | `frames` | `ensure`, `select`, `step`, `add`, `remove`, `play`, `pause`, `toggle`, `setFps`, `resizeAll`, `drawOnion`, `registerThumb`, `unregisterThumb`, `paintAll`, `paintActiveThumb` |
+| `frames.ts` | `frames` | `ensure`, `select`, `step`, `add`, `addFromImage`, `remove`, `play`, `pause`, `toggle`, `setFps`, `resizeAll`, `drawOnion`, `registerThumb`, `unregisterThumb`, `paintAll`, `paintActiveThumb` |
 | `canvas.ts` | `canvas` | `attach`, `attachPreview`, `detach`, `rebuild`, `render`, `computeFit`, `applyCell`, `setZoom`, `drawOverlay`, `drawPreview` |
 | `history.ts` | `history` | `snap`, `push`, `applySnap`, `undo`, `redo` |
 | `colors.ts` | `colors` | `setPrimary`, `setSecondary`, `swapColors`, `recentPush` |
@@ -200,6 +200,9 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
   отменяет и рисование, и операции с кадрами/размером.
 - `add(true)` дублирует кадр, `add(false)` вставляет пустой; `remove()` удаляет
   текущий (последний нельзя). Лимит — `config.MAX_FRAMES` (32).
+- Кнопка «Добавить кадр из файла» в `FramesPanel` читает PNG и вставляет кадр
+  после текущего: `frames.addFromImage` вписывает изображение в холст по центру
+  без сглаживания (увеличение — целым множителем). Импорт отменяется через undo.
 - Воспроизведение — `setInterval` со скоростью `editorState.fps` (1–24). Рисование,
   undo/redo, изменение размера и очистка останавливают проигрывание.
 - Призрак прошлого кадра рисуется в оверлее (`frames.drawOnion`), когда включён

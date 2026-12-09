@@ -32,7 +32,7 @@ PIXEL LAB — a pixel-art editor. The pixel engine is imperative TypeScript in `
 - `editorState.cell = fitCell * zoom`; `zoom` is relative to fit, clamped 0.25–4 (UI 25–400%), not absolute pixels. Canvas width/height clamp to 4–64. `canvas.applyCell()` sizes the wrap, both canvases and the checkerboard `--cell`.
 - Shapes are previewed during drag and committed on pointerup via `expandCells(shapeCells(...))`; brush size and mirror symmetry are applied there and in `plotBrush`.
 - Call `history.push()` before mutating the buffer. Snapshots contain all frames + active index, capped at 100; undo/redo replaces `editorState.px` and re-runs rebuild. Do not push or undo mid-drag (`runtimeState.drag` guards this).
-- `src/core/frames.ts` owns `editorState.frames` with the invariant `editorState.px === editorState.frames[editorState.frameIndex]`. Frame thumbnails are registered by `FrameThumb` through `frames.registerThumb(i, cv)` and painted with `putImageData`; `canvas.render()` repaints the active thumbnail.
+- `src/core/frames.ts` owns `editorState.frames` with the invariant `editorState.px === editorState.frames[editorState.frameIndex]`. Frame thumbnails are registered by `FrameThumb` through `frames.registerThumb(i, cv)` and painted with `putImageData`; `canvas.render()` repaints the active thumbnail. `frames.addFromImage(image)` inserts a frame read from a PNG after the current one (fitted into the canvas without smoothing); `FramesPanel` triggers it through a hidden file input.
 
 ## Persistence
 
