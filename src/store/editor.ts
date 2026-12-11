@@ -289,6 +289,11 @@ export const editorActions = {
     Sel.deselect();
   },
 
+  /** Завершить перенос (Enter): зафиксировать слой и снять рамку. */
+  finishSelection(): void {
+    Sel.finish();
+  },
+
   /** Удалить пиксели выделения; false — если выделения нет (тогда Delete чистит кадр). */
   deleteSelection(): boolean {
     return Sel.deleteSelected();

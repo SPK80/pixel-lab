@@ -28,7 +28,12 @@ export function useHotkeys(): void {
       /* Нативный <dialog> сам закрывается по Esc — остальные шорткаты под ним не нужны. */
       if (useEditor.getState().sheetOpen) return;
 
-      if (e.key === 'Escape' && runtimeState.selection) {
+      const selecting =
+        !!runtimeState.selection ||
+        !!runtimeState.float ||
+        runtimeState.drag?.mode === 'select' ||
+        runtimeState.drag?.mode === 'select-move';
+      if (e.key === 'Escape' && selecting) {
         editorActions.deselect();
         return;
       }
@@ -60,6 +65,13 @@ export function useHotkeys(): void {
       }
 
       if (runtimeState.drag) return;
+
+      /* Enter завершает перенос так же, как клик вне выделения. */
+      if (e.key === 'Enter' && runtimeState.float && !useEditor.getState().helpOpen) {
+        e.preventDefault();
+        editorActions.finishSelection();
+        return;
+      }
 
       if (e.code === 'Space') {
         e.preventDefault();

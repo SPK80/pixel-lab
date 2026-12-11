@@ -168,13 +168,31 @@ export function selectAll(): void {
   notifyUI();
 }
 
+/**
+ * Снять выделение (Esc): незафиксированный перенос отбрасывается, поэтому холст
+ * остаётся таким, каким был до выделения.
+ */
 export function deselect(): void {
-  if (runtimeState.drag) return;
-  if (runtimeState.float) commitFloat();
-  if (!runtimeState.selection) return;
+  /* Esc во время протяжки рамки или переноса тоже завершает жест. */
+  if (runtimeState.drag?.mode === 'select' || runtimeState.drag?.mode === 'select-move') {
+    runtimeState.drag = null;
+  }
+  const floating = runtimeState.float !== null;
+  runtimeState.float = null;
+  runtimeState.selection = null;
+  if (floating) C.render();
+  C.drawOverlay();
+  notifyUI();
+}
+
+/** Завершить перенос (Enter): зафиксировать слой и снять рамку — как клик вне выделения. */
+export function finish(): boolean {
+  if (runtimeState.drag || !runtimeState.float) return false;
+  const committed = commitFloat();
   runtimeState.selection = null;
   C.drawOverlay();
   notifyUI();
+  return committed;
 }
 
 /** Стереть пиксели выделения; false — если выделения нет. */
@@ -350,6 +368,7 @@ export const selection = {
   moveFloat,
   commitFloat,
   cancelFloat,
+  finish,
   selectAll,
   deselect,
   deleteSelected,
