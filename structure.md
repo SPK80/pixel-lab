@@ -109,7 +109,7 @@ pixel-lab/
 | `history.ts` | `history` | `snap`, `push`, `applySnap`, `undo`, `redo` |
 | `colors.ts` | `colors` | `setPrimary`, `setSecondary`, `swapColors`, `recentPush` |
 | `tools.ts` | `tools` | `selectTool` |
-| `selection.ts` | `selection` | `normalizeRect`, `copyRegion`, `stampRegion`, `eraseRegion`, `current`, `selectAll`, `deselect`, `deleteSelected`, `cut`, `copy`, `paste` |
+| `selection.ts` | `selection` | `normalizeRect`, `copyRegion`, `stampRegion`, `eraseRegion`, `current`, `beginFloat`, `moveFloat`, `commitFloat`, `cancelFloat`, `selectAll`, `deselect`, `deleteSelected`, `cut`, `copy`, `paste` |
 | `actions.ts` | `actions` | `fill`, `clear`, `randomSprite`, `exportPNG`, `exportSheet`, `exportSheetJSON`, `copy` |
 | `sheet.ts` | `sheet` | раскладка листа, JSON-разметка, нарезка PNG на кадры, импорт |
 | `seed.ts` | `seedInvader` | стартовый спрайт |
@@ -141,7 +141,7 @@ fitCell, cell                           вычисленная геометри�
 ```
 undoStack, redoStack                    история
 drag, hover, spaceHeld                  взаимодействие с холстом
-selection, clipboard                    выделение и внутренний буфер
+selection, clipboard, float               выделение, буфер и плавающий слой
 playing, playTimer                      воспроизведение анимации
 ovDpr, saveTimer, coords                DPR оверлея, дебаунс, координаты
 ```
@@ -229,17 +229,24 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 - Рамка: протяните по холсту; клик без движения снимает выделение. Рамка
   рисуется в `canvas.drawOverlay()` (тёмный контур + светлый пунктир),
   hover-курсор кисти при `select` скрыт.
-- Перетаскивание внутри рамки (режим `select-move` в `DragState`) переносит
-  пиксели: базовый буфер и копия области лежат в drag-состоянии,
-  `history.push()` — при первом сдвиге. `Alt` — копирование вместо переноса,
-  `Shift` — ограничение одной осью.
-- `Delete` стирает область (если выделения нет — очищает кадр), `Esc` снимает
-  выделение.
+- Перетаскивание внутри рамки (режим `select-move` в `DragState`) поднимает
+  пиксели в плавающий слой `runtimeState.float` — **пиксели холста при этом не
+  меняются**: `canvas.render()` собирает кадр с дыркой на месте подъёма и блоком
+  на новом месте. `Alt` при подъёме — копия (исходник остаётся), `Shift` —
+  ограничение одной осью. Слой можно перетаскивать повторно, не оставляя дыр на
+  промежуточных позициях. Перенос фиксируется одним шагом истории при клике вне
+  выделения, `Esc` (снимает рамку), смене инструмента/кадра, правке размера
+  холста, экспорте и командах буфера. `history.undo()` во время плавания просто
+  отменяет незафиксированный слой, не трогая стек истории.
+- `Delete` стирает область (если выделения нет — очищает кадр); для плавающего
+  слоя удаляется и источник — одной записью истории.
 - `Ctrl+C` / `Ctrl+X` кладут область во внутренний буфер
   `runtimeState.clipboard` и в системный буфер как PNG (нативное разрешение);
-  без выделения `Ctrl+C` копирует PNG всего кадра.
+  без выделения `Ctrl+C` копирует PNG всего кадра. Плавающий слой копируется/
+  вырезается из `float.data`, а не из холста.
 - `Ctrl+V` вставляет внутренний буфер в угол текущего выделения (иначе — на
   исходное место) и ставит рамку на вставленное; `Ctrl+A` выделяет весь холст.
+  Перед вставкой незафиксированный слой фиксируется.
 - Выделение переживает смену кадра, поэтому копирование между кадрами —
   выделить, `Ctrl+C`, перейти на кадр, `Ctrl+V`. При изменении размера холста
   рамка обрезается по новым границам при следующей операции.

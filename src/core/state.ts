@@ -2,6 +2,7 @@
 import type {
   Cell,
   DragState,
+  FloatState,
   Frame,
   PaletteId,
   Rect,
@@ -54,5 +55,6 @@ export const runtimeState = {
 
   /* Выделение и внутренний буфер живут только в сессии. */
   selection: null as Rect | null,
+  float: null as FloatState | null,
   clipboard: null as { x: number; y: number; w: number; h: number; data: Frame } | null
 };

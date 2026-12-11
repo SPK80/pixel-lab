@@ -105,6 +105,11 @@ export function syncEditor(): void {
 
 type BoolKey = 'grid' | 'checker' | 'mirrorX' | 'mirrorY' | 'shapeFill' | 'onion';
 
+/** Зафиксировать плавающее выделение перед операцией, которая меняет холст/кадры. */
+function commitSelection(): void {
+  if (runtimeState.float) Sel.commitFloat();
+}
+
 function resizeCanvas(nw: number, nh: number): void {
   const w = util.clamp(Math.round(nw) || editorState.w, 4, 64);
   const h = util.clamp(Math.round(nh) || editorState.h, 4, 64);
@@ -112,6 +117,7 @@ function resizeCanvas(nw: number, nh: number): void {
     syncEditor();
     return;
   }
+  commitSelection();
   frames.pause();
   history.push();
   frames.resizeAll(w, h);
@@ -236,34 +242,42 @@ export const editorActions = {
   },
 
   selectFrame(index: number): void {
+    commitSelection();
     frames.select(index, true);
   },
 
   stepFrame(delta: number): void {
+    commitSelection();
     frames.step(delta);
   },
 
   addFrame(copy = false): void {
+    commitSelection();
     frames.add(copy);
   },
 
   addFrameFromImage(image: HTMLImageElement): boolean {
+    commitSelection();
     return frames.addFromImage(image);
   },
 
   interpolateFrames(count = 1): void {
+    commitSelection();
     frames.interpolate(count);
   },
 
   removeFrame(): void {
+    commitSelection();
     frames.remove();
   },
 
   togglePlay(): void {
+    commitSelection();
     frames.toggle();
   },
 
   clear(): void {
+    commitSelection();
     actions.clear();
   },
 
@@ -293,18 +307,22 @@ export const editorActions = {
   },
 
   randomSprite(): void {
+    commitSelection();
     actions.randomSprite();
   },
 
   exportPNG(): void {
+    commitSelection();
     actions.exportPNG();
   },
 
   exportSheet(columns: number, gap: number, scale: number): void {
+    commitSelection();
     actions.exportSheet(columns, gap, scale);
   },
 
   exportSheetJSON(columns: number, gap: number, scale: number): void {
+    commitSelection();
     actions.exportSheetJSON(columns, gap, scale);
   },
 
@@ -319,6 +337,7 @@ export const editorActions = {
   },
 
   importSheet(image: HTMLImageElement, slice: SheetSlice, mode: SheetMode): SheetImportResult {
+    commitSelection();
     return sheet.importSheet(image, slice, mode);
   },
 

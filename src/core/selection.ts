@@ -92,8 +92,75 @@ export function eraseRegion(target: Frame, r: Rect): void {
   }
 }
 
+/**
+ * Поднять выделение в плавающий слой. Пиксели холста не меняются — перенос
+ * виден только на канвасе отрисовки до фиксации.
+ */
+export function beginFloat(r: Rect, copy: boolean): void {
+  const c = clipRect(r);
+  if (!c) return;
+  runtimeState.float = {
+    frameIndex: editorState.frameIndex,
+    origin: { ...c },
+    rect: { ...c },
+    data: copyRegion(c),
+    copy
+  };
+  runtimeState.selection = { ...c };
+  notifyUI();
+}
+
+/** Передвинуть плавающий слой (без изменения пикселей холста). */
+export function moveFloat(x: number, y: number): void {
+  const f = runtimeState.float;
+  if (!f) return;
+  f.rect = { x, y, w: f.origin.w, h: f.origin.h };
+  runtimeState.selection = { ...f.rect };
+  notifyUI();
+}
+
+/** Зафиксировать плавающий слой на холсте одним шагом истории. */
+export function commitFloat(): boolean {
+  const f = runtimeState.float;
+  if (!f) return false;
+  runtimeState.float = null;
+
+  /* Кадр сменился или слой вернулся на место — холст трогать не нужно. */
+  const same = f.rect.x === f.origin.x && f.rect.y === f.origin.y;
+  if (f.frameIndex !== editorState.frameIndex || same) {
+    runtimeState.selection = { ...f.origin };
+    C.render();
+    C.drawOverlay();
+    notifyUI();
+    return false;
+  }
+
+  frames.pause();
+  H.push();
+  if (!f.copy) eraseRegion(editorState.px, f.origin);
+  stampRegion(editorState.px, f.data, f.rect.w, f.rect.h, f.rect.x, f.rect.y);
+  runtimeState.selection = { ...f.rect };
+  C.render();
+  C.drawOverlay();
+  notifyUI();
+  return true;
+}
+
+/** Отменить плавающий слой (undo/redo): холст остаётся нетронутым. */
+export function cancelFloat(): boolean {
+  const f = runtimeState.float;
+  if (!f) return false;
+  runtimeState.float = null;
+  runtimeState.selection = { ...f.origin };
+  C.render();
+  C.drawOverlay();
+  notifyUI();
+  return true;
+}
+
 export function selectAll(): void {
   if (runtimeState.drag) return;
+  if (runtimeState.float) commitFloat();
   frames.pause();
   tools.selectTool('select', true);
   runtimeState.selection = { x: 0, y: 0, w: editorState.w, h: editorState.h };
@@ -102,6 +169,8 @@ export function selectAll(): void {
 }
 
 export function deselect(): void {
+  if (runtimeState.drag) return;
+  if (runtimeState.float) commitFloat();
   if (!runtimeState.selection) return;
   runtimeState.selection = null;
   C.drawOverlay();
@@ -111,6 +180,26 @@ export function deselect(): void {
 /** Стереть пиксели выделения; false — если выделения нет. */
 export function deleteSelected(): boolean {
   if (runtimeState.drag) return false;
+
+  /* Плавающий слой удаляется вместе со своим источником — без второй записи истории. */
+  const f = runtimeState.float;
+  if (f) {
+    /* Копия ещё не легла на холст — удаляем только слой, шаг истории не нужен. */
+    if (!f.copy) {
+      frames.pause();
+      H.push();
+      eraseRegion(editorState.px, f.origin);
+    }
+    runtimeState.float = null;
+    runtimeState.selection = { ...f.rect };
+    C.render();
+    C.drawOverlay();
+    A.clear();
+    toast('Выделение удалено · Ctrl+Z — вернуть', 'warn');
+    notifyUI();
+    return true;
+  }
+
   const r = current();
   if (!r) return false;
   frames.pause();
@@ -128,21 +217,25 @@ function grab(r: Rect): void {
   runtimeState.clipboard = { x: r.x, y: r.y, w: r.w, h: r.h, data: copyRegion(r) };
 }
 
-function regionCanvas(r: Rect): HTMLCanvasElement {
+function grabFloat(f: { rect: Rect; data: Frame }): void {
+  runtimeState.clipboard = { x: f.rect.x, y: f.rect.y, w: f.rect.w, h: f.rect.h, data: f.data.slice() };
+}
+
+function dataCanvas(data: Frame, w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
-  c.width = r.w;
-  c.height = r.h;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext('2d');
-  if (ctx) ctx.putImageData(new ImageData(copyRegion(r), r.w, r.h), 0, 0);
+  if (ctx) ctx.putImageData(new ImageData(data, w, h), 0, 0);
   return c;
 }
 
 /** Положить область в системный буфер как PNG (нативное разрешение). */
-async function writeClipboard(r: Rect, announce: boolean): Promise<void> {
+async function writeClipboard(r: Rect, announce: boolean, data?: Frame): Promise<void> {
   try {
     if (!navigator.clipboard || !window.ClipboardItem) throw new Error('no');
     const blob = await new Promise<Blob | null>((resolve) =>
-      regionCanvas(r).toBlob(resolve, 'image/png')
+      dataCanvas(data ?? copyRegion(r), r.w, r.h).toBlob(resolve, 'image/png')
     );
     if (!blob) throw new Error('blob');
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
@@ -154,6 +247,17 @@ async function writeClipboard(r: Rect, announce: boolean): Promise<void> {
 
 export function copy(): void {
   if (runtimeState.drag) return;
+
+  /* Плавающий слой копируется как есть, не фиксируясь на холсте. */
+  const f = runtimeState.float;
+  if (f) {
+    grabFloat(f);
+    A.blip(680, 0.05, 'square', 0.55);
+    void writeClipboard(f.rect, true, f.data);
+    notifyUI();
+    return;
+  }
+
   const r = current();
   if (!r) {
     /* Без выделения Ctrl+C ведёт себя как кнопка «Копировать» — PNG всего кадра. */
@@ -167,6 +271,28 @@ export function copy(): void {
 
 export function cut(): void {
   if (runtimeState.drag) return;
+
+  /* Вырезание плавающего слоя: в буфер уходит содержимое, источник стирается. */
+  const f = runtimeState.float;
+  if (f) {
+    grabFloat(f);
+    void writeClipboard(f.rect, false, f.data);
+    /* Копию достаточно убрать из буфера плавания — холст она не меняла. */
+    if (!f.copy) {
+      frames.pause();
+      H.push();
+      eraseRegion(editorState.px, f.origin);
+    }
+    runtimeState.float = null;
+    runtimeState.selection = { ...f.rect };
+    C.render();
+    C.drawOverlay();
+    A.blip(420, 0.09, 'sawtooth', 0.5);
+    toast('Выделение вырезано · Ctrl+V — вставить', 'warn');
+    notifyUI();
+    return;
+  }
+
   const r = current();
   if (!r) {
     toast('Сначала выделите область инструментом «Выделение» (V)', 'info');
@@ -186,6 +312,7 @@ export function cut(): void {
 
 export function paste(): void {
   if (runtimeState.drag) return;
+  if (runtimeState.float) commitFloat();
   const clip = runtimeState.clipboard;
   if (!clip) {
     toast('Буфер пуст — скопируйте выделение (Ctrl+C)', 'info');
@@ -219,6 +346,10 @@ export const selection = {
   stampRegion,
   eraseRegion,
   current,
+  beginFloat,
+  moveFloat,
+  commitFloat,
+  cancelFloat,
   selectAll,
   deselect,
   deleteSelected,

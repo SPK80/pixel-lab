@@ -5,12 +5,13 @@ import { util as U } from './utils';
 import { frames } from './frames';
 import { queueSave } from './storage';
 import { notifyUI } from './ui-signal';
-import type { CanvasRefs, Rect } from './types';
+import type { CanvasRefs, FloatState, Frame, Rect } from './types';
 
 let refs: CanvasRefs | null = null;
 let artCtx: CanvasRenderingContext2D | null = null;
 let ovCtx: CanvasRenderingContext2D | null = null;
 let pvCtx: CanvasRenderingContext2D | null = null;
+let floatBuf: Frame | null = null;
 
 /** Подключить канвасы, созданные React-компонентами. */
 export function attach(next: CanvasRefs): void {
@@ -39,12 +40,50 @@ export function rebuild(): void {
   editorState.img = new ImageData(editorState.px, editorState.w, editorState.h);
 }
 
+/** Собрать кадр с плавающим слоем: дырка на месте подъёма + блок на новом месте. */
+function composeFloat(f: FloatState): ImageData {
+  const w = editorState.w;
+  const h = editorState.h;
+  const size = w * h * 4;
+  if (!floatBuf || floatBuf.length !== size) floatBuf = new Uint8ClampedArray(size);
+  const buf = floatBuf;
+  buf.set(editorState.px);
+
+  if (!f.copy) {
+    const x0 = Math.max(0, f.origin.x);
+    const x1 = Math.min(w, f.origin.x + f.origin.w);
+    for (let y = Math.max(0, f.origin.y); y < Math.min(h, f.origin.y + f.origin.h); y++) {
+      if (x1 <= x0) break;
+      const from = (y * w + x0) * 4;
+      buf.fill(0, from, from + (x1 - x0) * 4);
+    }
+  }
+
+  for (let ry = 0; ry < f.rect.h; ry++) {
+    const ty = f.rect.y + ry;
+    if (ty < 0 || ty >= h) continue;
+    for (let rx = 0; rx < f.rect.w; rx++) {
+      const tx = f.rect.x + rx;
+      if (tx < 0 || tx >= w) continue;
+      const si = (ry * f.rect.w + rx) * 4;
+      const ti = (ty * w + tx) * 4;
+      buf[ti] = f.data[si];
+      buf[ti + 1] = f.data[si + 1];
+      buf[ti + 2] = f.data[si + 2];
+      buf[ti + 3] = f.data[si + 3];
+    }
+  }
+  return new ImageData(buf, w, h);
+}
+
 export function render(): void {
   if (!refs || !artCtx || !editorState.img) return;
-  artCtx.putImageData(editorState.img, 0, 0);
+  const f = runtimeState.float;
+  artCtx.putImageData(f ? composeFloat(f) : editorState.img, 0, 0);
   drawPreview();
   frames.paintActiveThumb();
-  queueSave();
+  /* Пока слой плавает, рисунок не менялся — сохранять нечего. */
+  if (!f) queueSave();
 }
 
 export function computeFit(): void {
@@ -171,8 +210,6 @@ export function drawOverlay(): void {
       w: Math.abs(drag.start[0] - drag.end[0]) + 1,
       h: Math.abs(drag.start[1] - drag.end[1]) + 1
     };
-  } else if (drag && drag.mode === 'select-move') {
-    marquee = { x: drag.orig.x + drag.dx, y: drag.orig.y + drag.dy, w: drag.orig.w, h: drag.orig.h };
   }
   if (marquee && marquee.w > 0 && marquee.h > 0) {
     const mx = marquee.x * editorState.cell + 0.5;

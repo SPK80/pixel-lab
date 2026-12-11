@@ -55,14 +55,20 @@ export type DragState =
       mode: 'select-move';
       pid: number;
       start: Cell;
-      orig: Rect;
-      base: Frame;
-      data: Frame;
+      origin: Rect;
       copy: boolean;
       dx: number;
       dy: number;
-      pushed: boolean;
     };
+
+/** Плавающее выделение: пиксели подняты с холста, но ещё не зафиксированы. */
+export interface FloatState {
+  frameIndex: number;
+  origin: Rect;
+  rect: Rect;
+  data: Frame;
+  copy: boolean;
+}
 
 export type ToastKind = 'success' | 'warn' | 'danger' | 'info';
 

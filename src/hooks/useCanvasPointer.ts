@@ -12,7 +12,7 @@ import { audio as A, toast } from '../core/feedback';
 import { frames } from '../core/frames';
 import { selection as Sel } from '../core/selection';
 import { editorActions } from '../store/editor';
-import type { Cell, DragState, RGBA } from '../core/types';
+import type { Cell, DragState, Rect, RGBA } from '../core/types';
 
 function resolveColor(button: number): RGBA {
   if (editorState.tool === 'eraser') return [0, 0, 0, 0];
@@ -58,10 +58,14 @@ export function useCanvasPointer(
 
   type SelectMove = Extract<DragState, { mode: 'select-move' }>;
 
-  /* Перенос выделения: базовый буфер + вставка содержимого по новому смещению. */
+  function insideRect(cell: Cell, r: Rect): boolean {
+    return cell[0] >= r.x && cell[0] < r.x + r.w && cell[1] >= r.y && cell[1] < r.y + r.h;
+  }
+
+  /* Перенос плавающего выделения: холст не меняется до фиксации слоя. */
   function applySelectMove(d: SelectMove, cell: Cell, shift: boolean): void {
-    let dx = U.clamp(cell[0] - d.start[0], -d.orig.x, editorState.w - d.orig.x - d.orig.w);
-    let dy = U.clamp(cell[1] - d.start[1], -d.orig.y, editorState.h - d.orig.y - d.orig.h);
+    let dx = U.clamp(cell[0] - d.start[0], -d.origin.x, editorState.w - d.origin.x - d.origin.w);
+    let dy = U.clamp(cell[1] - d.start[1], -d.origin.y, editorState.h - d.origin.y - d.origin.h);
     if (shift) {
       if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
       else dx = 0;
@@ -69,12 +73,8 @@ export function useCanvasPointer(
     if (dx === d.dx && dy === d.dy) return;
     d.dx = dx;
     d.dy = dy;
-    if (!d.pushed) {
-      history.push();
-      d.pushed = true;
-    }
-    editorState.px.set(d.base);
-    Sel.stampRegion(editorState.px, d.data, d.orig.w, d.orig.h, d.orig.x + dx, d.orig.y + dy);
+    if (!runtimeState.float) Sel.beginFloat(d.origin, d.copy);
+    Sel.moveFloat(d.origin.x + dx, d.origin.y + dy);
     canvas.render();
     canvas.drawOverlay();
   }
@@ -129,27 +129,24 @@ export function useCanvasPointer(
     updCoords(cell);
 
     if (editorState.tool === 'select') {
-      const sel = Sel.current();
-      const insideSel =
-        !!sel &&
-        cell[0] >= sel.x &&
-        cell[0] < sel.x + sel.w &&
-        cell[1] >= sel.y &&
-        cell[1] < sel.y + sel.h;
-      if (sel && insideSel) {
-        const base = editorState.px.slice();
-        if (!e.altKey) Sel.eraseRegion(base, sel);
+      /* Клик вне плавающего слоя завершает перенос и начинает новую рамку. */
+      const float = runtimeState.float;
+      if (float && !insideRect(cell, float.rect)) {
+        Sel.commitFloat();
+        runtimeState.selection = null;
+      }
+
+      const active = runtimeState.float;
+      const sel = active ? active.rect : Sel.current();
+      if (sel && insideRect(cell, sel)) {
         runtimeState.drag = {
           mode: 'select-move',
           pid: e.pointerId,
           start: cell,
-          orig: { ...sel },
-          base,
-          data: Sel.copyRegion(sel),
+          origin: { ...sel },
           copy: e.altKey,
           dx: 0,
-          dy: 0,
-          pushed: false
+          dy: 0
         };
       } else {
         runtimeState.selection = null;
@@ -268,9 +265,8 @@ export function useCanvasPointer(
     } else if (runtimeState.drag.mode === 'select-move') {
       const d = runtimeState.drag;
       applySelectMove(d, evCell(e), e.shiftKey);
-      if (d.pushed) {
-        runtimeState.selection = { x: d.orig.x + d.dx, y: d.orig.y + d.dy, w: d.orig.w, h: d.orig.h };
-        A.blip(d.copy ? 700 : 520, 0.05, 'triangle', 0.6);
+      if (runtimeState.float && (d.dx !== 0 || d.dy !== 0)) {
+        A.blip(runtimeState.float.copy ? 700 : 520, 0.05, 'triangle', 0.6);
       }
     }
 
@@ -296,10 +292,12 @@ export function useCanvasPointer(
   function onPointerCancel(e: ReactPointerEvent<HTMLCanvasElement>): void {
     if (runtimeState.drag && e.pointerId === runtimeState.drag.pid) {
       const d = runtimeState.drag;
-      if (d.mode === 'select-move' && d.pushed) {
-        editorState.px.set(d.base);
-        Sel.stampRegion(editorState.px, d.data, d.orig.w, d.orig.h, d.orig.x, d.orig.y);
-        canvas.render();
+      if (d.mode === 'select-move') {
+        /* Жест отменён — возвращаем слой к позиции до нажатия. */
+        if (runtimeState.float) {
+          Sel.moveFloat(d.origin.x, d.origin.y);
+          canvas.render();
+        }
       }
       if (d.mode === 'select') runtimeState.selection = null;
       runtimeState.drag = null;

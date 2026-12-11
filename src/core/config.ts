@@ -69,7 +69,7 @@ export const config: AppConfig = {
     },
     {
       id: 'select', code: 'KeyV', key: 'V', name: 'Выделение',
-      hint: 'Тяните — рамка · внутри — перенос · Alt — копия · Ctrl+C / X / V · Delete'
+      hint: 'Тяните — рамка · внутри — перенос · клик вне / Esc — применить · Alt — копия'
     },
     {
       id: 'line', code: 'KeyL', key: 'L', name: 'Линия',
