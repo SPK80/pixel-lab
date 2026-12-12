@@ -9,6 +9,7 @@ export type IconName =
   | 'fill'
   | 'picker'
   | 'select'
+  | 'wand'
   | 'line'
   | 'rect'
   | 'ellipse'

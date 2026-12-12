@@ -88,7 +88,7 @@ function project(): EditorState {
     canUndo: runtimeState.undoStack.length > 0,
     canRedo: runtimeState.redoStack.length > 0,
     coords: runtimeState.coords ? ([runtimeState.coords[0], runtimeState.coords[1]] as Cell) : null,
-    selection: runtimeState.selection ? { ...runtimeState.selection } : null,
+    selection: Sel.bounds(runtimeState.selection),
     saveStatus: storage.status,
     savedAt: storage.savedAt,
     helpOpen,

@@ -5,7 +5,7 @@ import { util as U } from './utils';
 import { frames } from './frames';
 import { queueSave } from './storage';
 import { notifyUI } from './ui-signal';
-import type { CanvasRefs, FloatState, Frame, Rect } from './types';
+import type { CanvasRefs, FloatState, Frame, MaskSelection, Rect } from './types';
 
 let refs: CanvasRefs | null = null;
 let artCtx: CanvasRenderingContext2D | null = null;
@@ -50,22 +50,40 @@ function composeFloat(f: FloatState): ImageData {
   buf.set(editorState.px);
 
   if (!f.copy) {
-    const x0 = Math.max(0, f.origin.x);
-    const x1 = Math.min(w, f.origin.x + f.origin.w);
-    for (let y = Math.max(0, f.origin.y); y < Math.min(h, f.origin.y + f.origin.h); y++) {
-      if (x1 <= x0) break;
-      const from = (y * w + x0) * 4;
-      buf.fill(0, from, from + (x1 - x0) * 4);
+    if (f.mask) {
+      const mw = f.origin.w;
+      for (let ry = 0; ry < f.origin.h; ry++) {
+        const ty = f.origin.y + ry;
+        if (ty < 0 || ty >= h) continue;
+        for (let rx = 0; rx < mw; rx++) {
+          if (!f.mask[ry * mw + rx]) continue;
+          const tx = f.origin.x + rx;
+          if (tx < 0 || tx >= w) continue;
+          const ti = (ty * w + tx) * 4;
+          buf.fill(0, ti, ti + 4);
+        }
+      }
+    } else {
+      const x0 = Math.max(0, f.origin.x);
+      const x1 = Math.min(w, f.origin.x + f.origin.w);
+      for (let y = Math.max(0, f.origin.y); y < Math.min(h, f.origin.y + f.origin.h); y++) {
+        if (x1 <= x0) break;
+        const from = (y * w + x0) * 4;
+        buf.fill(0, from, from + (x1 - x0) * 4);
+      }
     }
   }
 
+  const mw = f.origin.w;
   for (let ry = 0; ry < f.rect.h; ry++) {
     const ty = f.rect.y + ry;
     if (ty < 0 || ty >= h) continue;
     for (let rx = 0; rx < f.rect.w; rx++) {
+      if (f.mask && !f.mask[ry * mw + rx]) continue;
       const tx = f.rect.x + rx;
       if (tx < 0 || tx >= w) continue;
       const si = (ry * f.rect.w + rx) * 4;
+      if (f.mask && f.data[si + 3] === 0) continue;
       const ti = (ty * w + tx) * 4;
       buf[ti] = f.data[si];
       buf[ti + 1] = f.data[si + 1];
@@ -137,6 +155,61 @@ export function setZoom(z: number, cx?: number, cy?: number): void {
   notifyUI();
 }
 
+/** Рамка: тёмная подложка + светлый пунктир (в клетках холста). */
+function strokeRectMarquee(c: CanvasRenderingContext2D, r: Rect): void {
+  const mx = r.x * editorState.cell + 0.5;
+  const my = r.y * editorState.cell + 0.5;
+  const mw = r.w * editorState.cell - 1;
+  const mh = r.h * editorState.cell - 1;
+  c.lineWidth = 3;
+  c.strokeStyle = 'rgba(13,14,26,.8)';
+  c.strokeRect(mx, my, mw, mh);
+  c.setLineDash([4, 3]);
+  c.lineWidth = 1;
+  c.strokeStyle = 'rgba(244,244,255,.95)';
+  c.strokeRect(mx, my, mw, mh);
+  c.setLineDash([]);
+}
+
+/** Контур маски: обводим только внешние рёбра выбранных клеток. */
+function strokeMaskMarquee(c: CanvasRenderingContext2D, s: MaskSelection): void {
+  const cell = editorState.cell;
+  c.beginPath();
+  for (let yy = 0; yy < s.h; yy++) {
+    for (let xx = 0; xx < s.w; xx++) {
+      if (!s.mask[yy * s.w + xx]) continue;
+      const l = (s.x + xx) * cell + 0.5;
+      const t = (s.y + yy) * cell + 0.5;
+      const r = (s.x + xx + 1) * cell - 0.5;
+      const b = (s.y + yy + 1) * cell - 0.5;
+      if (xx === 0 || !s.mask[yy * s.w + xx - 1]) {
+        c.moveTo(l, t);
+        c.lineTo(l, b);
+      }
+      if (xx === s.w - 1 || !s.mask[yy * s.w + xx + 1]) {
+        c.moveTo(r, t);
+        c.lineTo(r, b);
+      }
+      if (yy === 0 || !s.mask[(yy - 1) * s.w + xx]) {
+        c.moveTo(l, t);
+        c.lineTo(r, t);
+      }
+      if (yy === s.h - 1 || !s.mask[(yy + 1) * s.w + xx]) {
+        c.moveTo(l, b);
+        c.lineTo(r, b);
+      }
+    }
+  }
+  c.lineWidth = 3;
+  c.strokeStyle = 'rgba(13,14,26,.8)';
+  c.stroke();
+  c.setLineDash([4, 3]);
+  c.lineWidth = 1;
+  c.strokeStyle = 'rgba(244,244,255,.95)';
+  c.stroke();
+  c.setLineDash([]);
+}
+
 export function drawOverlay(): void {
   if (!refs || !ovCtx) return;
   const c = ovCtx;
@@ -202,28 +275,30 @@ export function drawOverlay(): void {
 
   /* Рамка выделения: тёмный контур + светлый пунктир, видна поверх сетки. */
   const drag = runtimeState.drag;
-  let marquee: Rect | null = runtimeState.selection;
+  const selection = runtimeState.selection;
   if (drag && drag.mode === 'select') {
-    marquee = {
+    strokeRectMarquee(c, {
       x: Math.min(drag.start[0], drag.end[0]),
       y: Math.min(drag.start[1], drag.end[1]),
       w: Math.abs(drag.start[0] - drag.end[0]) + 1,
       h: Math.abs(drag.start[1] - drag.end[1]) + 1
-    };
+    });
+  } else if (selection) {
+    if (selection.kind === 'mask') strokeMaskMarquee(c, selection);
+    else strokeRectMarquee(c, selection);
   }
-  if (marquee && marquee.w > 0 && marquee.h > 0) {
-    const mx = marquee.x * editorState.cell + 0.5;
-    const my = marquee.y * editorState.cell + 0.5;
-    const mw = marquee.w * editorState.cell - 1;
-    const mh = marquee.h * editorState.cell - 1;
-    c.lineWidth = 3;
-    c.strokeStyle = 'rgba(13,14,26,.8)';
-    c.strokeRect(mx, my, mw, mh);
-    c.setLineDash([4, 3]);
-    c.lineWidth = 1;
-    c.strokeStyle = 'rgba(244,244,255,.95)';
-    c.strokeRect(mx, my, mw, mh);
-    c.setLineDash([]);
+
+  /* Курсор «Объекта»: подсветка клетки под указателем. */
+  if (editorState.tool === 'wand' && runtimeState.hover && !runtimeState.spaceHeld && !drag) {
+    const [hx, hy] = runtimeState.hover;
+    if (hx >= 0 && hy >= 0 && hx < editorState.w && hy < editorState.h) {
+      const cs = editorState.cell;
+      c.fillStyle = 'rgba(82,229,255,.14)';
+      c.fillRect(hx * cs, hy * cs, cs, cs);
+      c.lineWidth = 1.5;
+      c.strokeStyle = 'rgba(244,244,255,.92)';
+      c.strokeRect(hx * cs + 0.5, hy * cs + 0.5, cs - 1, cs - 1);
+    }
   }
 
   if (runtimeState.drag && runtimeState.drag.mode === 'shape') {
@@ -240,6 +315,7 @@ export function drawOverlay(): void {
     runtimeState.hover &&
     !runtimeState.spaceHeld &&
     editorState.tool !== 'select' &&
+    editorState.tool !== 'wand' &&
     (!runtimeState.drag || runtimeState.drag.mode === 'draw')
   ) {
     const [hx, hy] = runtimeState.hover;

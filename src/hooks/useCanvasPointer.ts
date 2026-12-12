@@ -12,7 +12,7 @@ import { audio as A, toast } from '../core/feedback';
 import { frames } from '../core/frames';
 import { selection as Sel } from '../core/selection';
 import { editorActions } from '../store/editor';
-import type { Cell, DragState, Rect, RGBA } from '../core/types';
+import type { Cell, DragState, RGBA } from '../core/types';
 
 function resolveColor(button: number): RGBA {
   if (editorState.tool === 'eraser') return [0, 0, 0, 0];
@@ -57,10 +57,6 @@ export function useCanvasPointer(
   }
 
   type SelectMove = Extract<DragState, { mode: 'select-move' }>;
-
-  function insideRect(cell: Cell, r: Rect): boolean {
-    return cell[0] >= r.x && cell[0] < r.x + r.w && cell[1] >= r.y && cell[1] < r.y + r.h;
-  }
 
   /* Перенос плавающего выделения: холст не меняется до фиксации слоя. */
   function applySelectMove(d: SelectMove, cell: Cell, shift: boolean): void {
@@ -128,17 +124,39 @@ export function useCanvasPointer(
     runtimeState.hover = cell;
     updCoords(cell);
 
+    if (editorState.tool === 'wand') {
+      /* Клик внутри готового выделения начинает перенос, как у «Выделения» (V). */
+      const sel = Sel.current();
+      if (sel && Sel.contains(sel, cell) && !e.altKey && !e.shiftKey && e.button === 0) {
+        runtimeState.drag = {
+          mode: 'select-move',
+          pid: e.pointerId,
+          start: cell,
+          origin: { ...sel },
+          copy: false,
+          dx: 0,
+          dy: 0
+        };
+        canvas.drawOverlay();
+        editorActions.sync();
+        return;
+      }
+      const mode = e.altKey || e.button === 2 ? 'subtract' : e.shiftKey ? 'add' : 'replace';
+      Sel.selectObject(cell[0], cell[1], mode);
+      editorActions.sync();
+      return;
+    }
+
     if (editorState.tool === 'select') {
       /* Клик вне плавающего слоя завершает перенос и начинает новую рамку. */
       const float = runtimeState.float;
-      if (float && !insideRect(cell, float.rect)) {
+      if (float && !Sel.contains(runtimeState.selection, cell)) {
         Sel.commitFloat();
         runtimeState.selection = null;
       }
 
-      const active = runtimeState.float;
-      const sel = active ? active.rect : Sel.current();
-      if (sel && insideRect(cell, sel)) {
+      const sel = Sel.current();
+      if (sel && Sel.contains(sel, cell)) {
         runtimeState.drag = {
           mode: 'select-move',
           pid: e.pointerId,
@@ -228,7 +246,6 @@ export function useCanvasPointer(
     } else if (runtimeState.drag.mode === 'select-move') {
       applySelectMove(runtimeState.drag, cell, e.shiftKey);
     }
-
     if (runtimeState.drag.mode === 'draw') {
       if (editorState.tool === 'spray') {
         P.sprayAt(cell[0], cell[1], runtimeState.drag.color);

@@ -7,6 +7,7 @@ export type ToolId =
   | 'fill'
   | 'picker'
   | 'select'
+  | 'wand'
   | 'line'
   | 'rect'
   | 'ellipse';
@@ -24,6 +25,19 @@ export interface Rect {
   w: number;
   h: number;
 }
+
+/** Рамка: прямоугольное выделение. */
+export interface RectSelection extends Rect {
+  kind: 'rect';
+}
+
+/** Выделение объекта: маска w*h по границам клеток (1 — выбрано). */
+export interface MaskSelection extends Rect {
+  kind: 'mask';
+  mask: Uint8Array;
+}
+
+export type Selection = RectSelection | MaskSelection;
 
 export interface Tool {
   id: ToolId;
@@ -55,7 +69,7 @@ export type DragState =
       mode: 'select-move';
       pid: number;
       start: Cell;
-      origin: Rect;
+      origin: Selection;
       copy: boolean;
       dx: number;
       dy: number;
@@ -68,6 +82,8 @@ export interface FloatState {
   rect: Rect;
   data: Frame;
   copy: boolean;
+  /** Маска объекта относительно origin (null — прямоугольное выделение). */
+  mask: Uint8Array | null;
 }
 
 export type ToastKind = 'success' | 'warn' | 'danger' | 'info';

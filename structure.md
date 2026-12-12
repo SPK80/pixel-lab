@@ -96,7 +96,7 @@ pixel-lab/
 
 | Модуль | Экспорт | Назначение |
 |---|---|---|
-| `types.ts` | типы | `ToolId`, `PaletteId`, `Cell`, `RGBA`, `Frame`, `Rect`, `Snapshot`, `DragState`, `ToastKind`, `CanvasRefs` |
+| `types.ts` | типы | `ToolId`, `PaletteId`, `Cell`, `RGBA`, `Frame`, `Rect`, `Selection`, `Snapshot`, `DragState`, `ToastKind`, `CanvasRefs` |
 | `utils.ts` | `clamp`, `hexRgb`, `rgbHex`, `hexRgba`, `darken`, `b64`, `unb64`, `util` | утилиты |
 | `config.ts` | `config` | `LSKEY`, `MAX_FRAMES`, `FRAME_KEYS`, `PALETTES`, `TOOLS` |
 | `state.ts` | `editorState`, `runtimeState` | данные рисунка/настройки и рантайм |
@@ -109,7 +109,7 @@ pixel-lab/
 | `history.ts` | `history` | `snap`, `push`, `applySnap`, `undo`, `redo` |
 | `colors.ts` | `colors` | `setPrimary`, `setSecondary`, `swapColors`, `recentPush` |
 | `tools.ts` | `tools` | `selectTool` |
-| `selection.ts` | `selection` | `normalizeRect`, `copyRegion`, `stampRegion`, `eraseRegion`, `current`, `beginFloat`, `moveFloat`, `commitFloat`, `cancelFloat`, `selectAll`, `deselect`, `deleteSelected`, `cut`, `copy`, `paste` |
+| `selection.ts` | `selection` | `normalizeRect`, `clipRect`, `copyRegion`, `copyMasked`, `stampRegion`, `stampMasked`, `eraseRegion`, `eraseMask`, `current`, `bounds`, `contains`, `count`, `selectObject`, `beginFloat`, `moveFloat`, `commitFloat`, `cancelFloat`, `finish`, `selectAll`, `deselect`, `deleteSelected`, `cut`, `copy`, `paste` |
 | `actions.ts` | `actions` | `fill`, `clear`, `randomSprite`, `exportPNG`, `exportSheet`, `exportSheetJSON`, `copy` |
 | `sheet.ts` | `sheet` | раскладка листа, JSON-разметка, нарезка PNG на кадры, импорт |
 | `seed.ts` | `seedInvader` | стартовый спрайт |
@@ -223,12 +223,21 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 
 ## Выделение
 
-- Инструмент `V` (id `select`) хранит рамку в `runtimeState.selection` — только
-  в сессии, в снапшот она не попадает. `tools.selectTool` снимает выделение при
-  смене инструмента.
+- Выделение живёт в `runtimeState.selection` — только в сессии, в снапшот оно не
+  попадает. Это объединение `Selection`: рамка (`kind: 'rect'`) или маска объекта
+  (`kind: 'mask'`, битовая карта `w*h` по границам клеток). `tools.selectTool`
+  сохраняет выделение при переключении между `select` и `wand`, а при смене на
+  любой другой инструмент фиксирует перенос и снимает выделение.
 - Рамка: протяните по холсту; клик без движения снимает выделение. Рамка
   рисуется в `canvas.drawOverlay()` (тёмный контур + светлый пунктир),
-  hover-курсор кисти при `select` скрыт.
+  hover-курсор кисти при `select`/`wand` скрыт.
+- `W` (id `wand`, «Объект»): клик по непрозрачному пикселю запускает BFS
+  8-связности по `alpha > 0` и выделяет связную фигуру маской. Клик по прозрачной
+  клетке снимает выделение. `Shift+клик` добавляет найденную фигуру к текущему
+  выделению, `Alt+клик` / ПКМ — вычитает. Маска обводится только по внешним
+  рёбрам выбранных клеток (`strokeMaskMarquee`), `Sel.contains` для маски
+  проверяет бит клетки: обычный клик внутри выделения начинает перенос
+  (`select-move`), как у `select`, а Shift/Alt+клик всегда пересобирают маску.
 - Перетаскивание внутри рамки (режим `select-move` в `DragState`) поднимает
   пиксели в плавающий слой `runtimeState.float` — **пиксели холста при этом не
   меняются**: `canvas.render()` собирает кадр с дыркой на месте подъёма и блоком
@@ -242,7 +251,8 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
   `history.undo()` во время плавания просто отменяет незафиксированный слой, не
   трогая стек истории.
 - `Delete` стирает область (если выделения нет — очищает кадр); для плавающего
-  слоя удаляется и источник — одной записью истории.
+  слоя удаляется и источник — одной записью истории. У маски стираются только
+  выбранные клетки, поэтому арт вокруг объекта (в вогнутых местах) остаётся.
 - `Ctrl+C` / `Ctrl+X` кладут область во внутренний буфер
   `runtimeState.clipboard` и в системный буфер как PNG (нативное разрешение);
   без выделения `Ctrl+C` копирует PNG всего кадра. Плавающий слой копируется/
@@ -252,7 +262,10 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
   Перед вставкой незафиксированный слой фиксируется.
 - Выделение переживает смену кадра, поэтому копирование между кадрами —
   выделить, `Ctrl+C`, перейти на кадр, `Ctrl+V`. При изменении размера холста
-  рамка обрезается по новым границам при следующей операции.
+  рамка/маска обрезается по новым границам при следующей операции.
+- Плавающий слой и буфер хранят необязательную маску: `stampMasked` и
+  композиция в `canvas.render()` пропускают невыбранные и прозрачные пиксели,
+  поэтому перенос/вставка объекта не затирает фон вокруг него.
 
 ---
 
@@ -298,7 +311,7 @@ ovDpr, saveTimer, coords                DPR оверлея, дебаунс, ко
 
 | Клавиши | Действие |
 |---|---|
-| `B` `E` `S` `G` `I` `V` `L` `R` `O` | карандаш, ластик, спрей, заливка, пипетка, выделение, линия, прямоугольник, эллипс |
+| `B` `E` `S` `G` `I` `V` `W` `L` `R` `O` | карандаш, ластик, спрей, заливка, пипетка, выделение, объект, линия, прямоугольник, эллипс |
 | `X` | поменять основной/вторичный цвет |
 | `M` | симметрия X |
 | `N` / `Shift+N` | добавить пустой / дублировать текущий кадр |

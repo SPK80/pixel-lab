@@ -9,8 +9,8 @@ import { notifyUI } from './ui-signal';
 import type { ToolId } from './types';
 
 export function selectTool(id: ToolId, sound = false): void {
-  /* Выделение живёт только вместе с инструментом «Выделение»: перенос фиксируем. */
-  if (id !== 'select') {
+  /* Выделение живёт только вместе с инструментами выделения: перенос фиксируем. */
+  if (id !== 'select' && id !== 'wand') {
     if (runtimeState.float) commitFloat();
     runtimeState.selection = null;
   }

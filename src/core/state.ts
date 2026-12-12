@@ -5,7 +5,7 @@ import type {
   FloatState,
   Frame,
   PaletteId,
-  Rect,
+  Selection,
   Snapshot,
   ToolId
 } from './types';
@@ -54,7 +54,9 @@ export const runtimeState = {
   coords: null as Cell | null,
 
   /* Выделение и внутренний буфер живут только в сессии. */
-  selection: null as Rect | null,
+  selection: null as Selection | null,
   float: null as FloatState | null,
-  clipboard: null as { x: number; y: number; w: number; h: number; data: Frame } | null
+  clipboard: null as
+    | { x: number; y: number; w: number; h: number; data: Frame; mask: Uint8Array | null }
+    | null
 };
