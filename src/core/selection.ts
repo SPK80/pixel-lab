@@ -383,6 +383,15 @@ function floatSelection(f: { rect: Rect; mask: Uint8Array | null }): Selection {
     : { kind: 'rect', x: f.rect.x, y: f.rect.y, w: f.rect.w, h: f.rect.h };
 }
 
+/**
+ * Плавающий слой как выделение, включая часть за холстом: с ним перенос
+ * продолжается с текущей позиции, а не с обрезанной по границам рамки.
+ */
+export function floatingSelection(): Selection | null {
+  const f = runtimeState.float;
+  return f ? floatSelection(f) : null;
+}
+
 /** Передвинуть плавающий слой (без изменения пикселей холста). */
 export function moveFloat(x: number, y: number): void {
   const f = runtimeState.float;
@@ -419,9 +428,11 @@ export function commitFloat(): boolean {
   } else {
     stampRegion(editorState.px, f.data, f.rect.w, f.rect.h, f.rect.x, f.rect.y);
   }
-  runtimeState.selection = floatSelection(f);
+  /* За холстом пиксели обрезаются — рамка тоже остаётся только в его границах. */
+  runtimeState.selection = clipSelection(floatSelection(f));
   C.render();
   C.drawOverlay();
+  if (!f.copy && !runtimeState.selection) toast('Фрагмент вне холста · Ctrl+Z — вернуть', 'warn');
   notifyUI();
   return true;
 }
@@ -490,7 +501,7 @@ export function deleteSelected(): boolean {
       else eraseRegion(editorState.px, f.origin);
     }
     runtimeState.float = null;
-    runtimeState.selection = floatSelection(f);
+    runtimeState.selection = clipSelection(floatSelection(f));
     C.render();
     C.drawOverlay();
     A.clear();
@@ -597,7 +608,7 @@ export function cut(): void {
       else eraseRegion(editorState.px, f.origin);
     }
     runtimeState.float = null;
-    runtimeState.selection = floatSelection(f);
+    runtimeState.selection = clipSelection(floatSelection(f));
     C.render();
     C.drawOverlay();
     A.blip(420, 0.09, 'sawtooth', 0.5);
@@ -690,6 +701,7 @@ export const selection = {
   moveFloat,
   commitFloat,
   cancelFloat,
+  floatingSelection,
   finish,
   selectAll,
   deselect,

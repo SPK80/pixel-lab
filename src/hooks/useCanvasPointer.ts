@@ -60,8 +60,9 @@ export function useCanvasPointer(
 
   /* Перенос плавающего выделения: холст не меняется до фиксации слоя. */
   function applySelectMove(d: SelectMove, cell: Cell, shift: boolean): void {
-    let dx = U.clamp(cell[0] - d.start[0], -d.origin.x, editorState.w - d.origin.x - d.origin.w);
-    let dy = U.clamp(cell[1] - d.start[1], -d.origin.y, editorState.h - d.origin.y - d.origin.h);
+    /* Слой можно увести за край холста целиком: при фиксации лишнее просто обрежется. */
+    let dx = U.clamp(cell[0] - d.start[0], -d.origin.x - d.origin.w, editorState.w - d.origin.x);
+    let dy = U.clamp(cell[1] - d.start[1], -d.origin.y - d.origin.h, editorState.h - d.origin.y);
     if (shift) {
       if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
       else dx = 0;
@@ -132,7 +133,7 @@ export function useCanvasPointer(
           mode: 'select-move',
           pid: e.pointerId,
           start: cell,
-          origin: { ...sel },
+          origin: Sel.floatingSelection() ?? { ...sel },
           copy: false,
           dx: 0,
           dy: 0
@@ -161,7 +162,7 @@ export function useCanvasPointer(
           mode: 'select-move',
           pid: e.pointerId,
           start: cell,
-          origin: { ...sel },
+          origin: Sel.floatingSelection() ?? { ...sel },
           copy: e.altKey,
           dx: 0,
           dy: 0
