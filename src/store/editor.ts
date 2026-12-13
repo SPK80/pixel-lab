@@ -276,9 +276,11 @@ export const editorActions = {
     frames.toggle();
   },
 
+  /** Очистить кадр вместе с выделением и плавающим слоем. */
   clear(): void {
     commitSelection();
     actions.clear();
+    Sel.deselect();
   },
 
   selectAll(): void {
